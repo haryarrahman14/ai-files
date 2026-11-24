@@ -5,6 +5,16 @@ import { useRooms } from "../chat/rooms";
 import { toggleTheme } from "./theme";
 
 // The faint grid with its moving highlight is CSS only: .app::before and .app::after in styles.css.
+// Flip the theme in one step. Colour transitions are off while the new colours are applied: with them on, every
+// nested element restarted its own fade and the text in the rooms list flickered.
+function switchTheme() {
+  const root = document.documentElement;
+  root.classList.add("switching");
+  toggleTheme();
+  void root.offsetHeight; // apply the new colours now, while transitions are still off
+  root.classList.remove("switching");
+}
+
 export function Shell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(true);
   const page = useRouterState({
@@ -67,7 +77,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <Search className="i" />
             Cari room atau dokumen<kbd>⌘K</kbd>
           </div>
-          <button className="ib" aria-label="Ganti mode terang atau gelap" onClick={toggleTheme}>
+          <button className="ib" aria-label="Ganti mode terang atau gelap" onClick={switchTheme}>
             <Moon className="i i-moon" />
             <Sun className="i i-sun" />
           </button>

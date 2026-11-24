@@ -1,26 +1,43 @@
-"""The FastAPI app: tables on startup, CORS for the web app only, then the feature routers."""
+"""The FastAPI app: the indexing sweep, CORS for the web app only, then the feature routers. Tables: `make migrate`."""
 
-from contextlib import asynccontextmanager
+import asyncio
+import logging
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import text
 
 from app.features.chat.router import router as chat_router
 from app.features.health.router import router as health_router
 from app.features.sources.router import router as sources_router
+from app.features.sources.service import run_pending
 from app.platform.config import settings
-from app.platform.db import Base, engine
+from app.platform.db import engine
+from app.platform.llm import get_llm
+
+log = logging.getLogger("app")
+SWEEP_EVERY = 30  # seconds
+
+
+async def sweep() -> None:
+    """Picks up sources stranded by a crash or retried after a model outage; the first pass runs at startup."""
+    # ponytail: in-process sweep, one worker per API process; move to a separate worker process when indexing
+    # load needs it
+    while True:
+        try:
+            await run_pending(get_llm())
+        except Exception:
+            log.warning("indexing sweep failed", exc_info=True)
+        await asyncio.sleep(SWEEP_EVERY)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # ponytail: create_all makes missing tables but never alters existing ones; add Alembic before the first
-    # schema change that must keep data
-    async with engine.begin() as conn:
-        await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-        await conn.run_sync(Base.metadata.create_all)
+    task = asyncio.create_task(sweep())
     yield
+    task.cancel()
+    with suppress(asyncio.CancelledError):
+        await task
     await engine.dispose()
 
 

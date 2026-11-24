@@ -27,9 +27,10 @@ class Settings(BaseSettings):
     max_image_pixels: int = 50_000_000
     max_message_chars: int = 2000
     chat_rate_per_min: int = 20
-    # Cosine similarity a chunk needs before it counts as relevant. Measured on bge-m3 with Indonesian and English
-    # customer questions: related scored 0.56-0.74, unrelated 0.28-0.51. Re-measure when the embedding model changes.
-    relevance_min: float = 0.53
+    # Cosine similarity the nearest chunk needs before a question counts as answerable. Measured with
+    # tools/eval_retrieval.py on bge-m3: every answerable question had a chunk at 0.49 or above, every off-topic one
+    # stayed at 0.46 or below. The gap is thin: re-measure on real documents and when the embedding model changes.
+    relevance_min: float = 0.47
 
 
 settings = Settings()

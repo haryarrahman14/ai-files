@@ -9,7 +9,7 @@ os.environ.update(
     UPLOAD_DIR=str(UPLOADS),
     CHAT_RATE_PER_MIN="1000",
 )
-# the fake bag-of-words embedding scores far lower than a real model; `RELEVANCE_MIN=0.53 pytest -m live` overrides
+# the fake bag-of-words embedding scores far lower than a real model; set RELEVANCE_MIN to override for live runs
 os.environ.setdefault("RELEVANCE_MIN", "0.15")
 
 import pytest  # noqa: E402

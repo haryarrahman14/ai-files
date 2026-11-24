@@ -1,4 +1,4 @@
-"""Sources: upload, list, delete. Stored files are never served back."""
+"""Sources: upload, list, reindex, delete. Stored files are never served back."""
 
 import asyncio
 import hashlib
@@ -8,12 +8,12 @@ from datetime import datetime
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, UploadFile
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.features.sources.models import Source
-from app.features.sources.service import index_source, store
+from app.features.sources.models import Chunk, Source
+from app.features.sources.service import run_pending, store
 from app.features.sources.validation import RejectedFile, sniff
 from app.platform.config import settings
 from app.platform.db import get_session
@@ -64,13 +64,31 @@ async def upload(
         (settings.upload_dir / stored_as).unlink()
         raise HTTPException(409, "This file has already been uploaded.") from None
     await session.refresh(source)
-    tasks.add_task(index_source, source.id, llm)
+    tasks.add_task(run_pending, llm)  # the row is the job; the sweep in app.main also picks it up
     return source
 
 
 @router.get("", response_model=list[SourceOut])
 async def list_sources(session: AsyncSession = Depends(get_session)):
     return (await session.scalars(select(Source).order_by(Source.created_at.desc()))).all()
+
+
+@router.post("/{source_id}/reindex", status_code=202, response_model=SourceOut)
+async def reindex(
+    source_id: uuid.UUID,
+    tasks: BackgroundTasks,
+    session: AsyncSession = Depends(get_session),
+    llm=Depends(get_llm),
+) -> Source:
+    """Index the stored file again from scratch, e.g. after the embedding model changed."""
+    reset = dict(status="indexing", attempts=0, claimed_at=None, error=None, chunks=0, quarantined=0)
+    source = await session.scalar(update(Source).where(Source.id == source_id).values(**reset).returning(Source))
+    if source is None:
+        raise HTTPException(404, "Source not found.")
+    await session.execute(delete(Chunk).where(Chunk.source_id == source_id))
+    await session.commit()
+    tasks.add_task(run_pending, llm)
+    return source
 
 
 @router.delete("/{source_id}", status_code=204, response_class=Response)

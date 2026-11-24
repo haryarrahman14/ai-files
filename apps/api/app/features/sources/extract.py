@@ -28,13 +28,14 @@ def _docx(path: Path) -> Pages:
     from docx import Document
     from docx.table import Table
 
-    lines = []
+    blocks = []
     for block in Document(str(path)).iter_inner_content():
         if isinstance(block, Table):
-            lines += [" | ".join(cell.text for cell in row.cells) for row in block.rows]
-        else:
-            lines.append(block.text)
-    return [(None, "\n".join(lines))]
+            blocks.append("\n".join(" | ".join(cell.text for cell in row.cells) for row in block.rows))
+        elif block.text.strip():
+            heading = block.style is not None and block.style.name.startswith(("Heading", "Title"))
+            blocks.append(f"# {block.text}" if heading else block.text)
+    return [(None, "\n\n".join(blocks))]
 
 
 def _xlsx(path: Path) -> Pages:
@@ -47,7 +48,7 @@ def _xlsx(path: Path) -> Pages:
         sheets = []
         for sheet in book.worksheets:
             rows = (" | ".join(str(v) for v in row if v is not None) for row in sheet.iter_rows(values_only=True))
-            sheets.append((None, "\n".join([sheet.title, *filter(None, rows)])))
+            sheets.append((None, f"# {sheet.title}\n\n" + "\n".join(filter(None, rows))))
         book.close()
         return sheets
 

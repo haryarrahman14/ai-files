@@ -18,12 +18,13 @@ flowchart LR
 | Documents | PDF, Word (.docx), Excel (.xlsx), PNG / JPEG / WebP (read with OCR), up to 20 MB |
 | Answers | Streamed, with the source documents shown under each answer |
 | Outside the documents | A fixed "not found" reply; the model is not called |
-| Tests | 85 backend, 15 frontend, 13 red-team cases against the real model |
+| Tests | 113 backend, 15 frontend, 13 red-team cases against the real model |
 
 ## Run it
 
 ```bash
 make db      # Postgres with pgvector on 127.0.0.1:5434
+make migrate # create or update the tables (Alembic)
 make api     # API on 127.0.0.1:8000 (copy apps/api/.env.example to apps/api/.env first)
 make web     # web app on localhost:3007 (Node 24: run `nvm use` in apps/web)
 make test    # both test suites
@@ -43,7 +44,7 @@ The defaults in `.env.example` run everything locally with Ollama (`ollama pull 
 | Chat model | Any OpenAI-compatible server (`LLM_BASE_URL`) | — | — |
 | Embedding model | Same server, or its own (`EMBED_BASE_URL`) | — | — |
 
-Tables are created at startup. There are no migrations yet, so an existing table is never altered.
+Tables are created and changed by Alembic migrations in `apps/api/migrations` (`make migrate`); the API never creates them itself.
 
 ### Which model does what
 
@@ -52,7 +53,7 @@ Tables are created at startup. There are no migrations yet, so an existing table
 | Chat | `LLM_MODEL` | Every grounded answer | `gpt-6-luna` |
 | Chat fallback | `LLM_FALLBACK_MODEL` | When the chat model fails before its first token | `claude-haiku-5-5` |
 | Upload guard | `GUARD_MODEL` | One yes/no question per chunk at upload | `claude-haiku-5-5` |
-| Embeddings | `EMBED_MODEL` | Every chunk at upload, every question | `bge-m3` (1024 dimensions) |
+| Embeddings | `EMBED_MODEL` | Every chunk at upload (file name + chunk text), every question | `bge-m3` (1024 dimensions) |
 
 Chat, fallback and guard share `LLM_BASE_URL`. An answer that has already started streaming is never restarted on the fallback, because the reader would see it twice.
 
@@ -78,7 +79,7 @@ sequenceDiagram
         A->>D: save under a random name
         A->>DB: source row, status "indexing"
         A-->>W: 201
-        Note over A: the rest runs after the response
+        Note over A: the row is the job; a worker claims it after the response
         A->>P: extract text (timeout 120 s)
         P-->>A: pages of text
         A->>A: split into chunks
@@ -105,9 +106,10 @@ sequenceDiagram
 - Images are re-encoded before they are stored, so nothing hidden after the picture survives.
 - The stored file name is random. The original name is kept only as a label.
 - Parsing runs in its own process, at most two at a time. A file that hangs or crashes the parser only fails that one upload.
-- Chunks are about 1,000 characters with 200 of overlap, cut between words, and never span two pages.
-- A chunk passes the guard only on a clear "no". Anything else, including an empty or rambling verdict, quarantines it. If the guard model is down, indexing fails; unchecked text is never indexed.
-- A source ends as `indexed` (with a count of stored and quarantined chunks) or `failed` (with a short reason).
+- Chunks are at most 1,000 characters and never span two pages. Headings (`# `), paragraphs and table rows stay whole when they fit; every chunk carries its section heading, a split table repeats its header row, and only a paragraph too long for one chunk is cut between words, with 200 characters of overlap.
+- A chunk passes the guard only on a clear "no". Anything else, including an empty or rambling verdict, quarantines it. If the guard model is down, the attempt fails; unchecked text is never indexed.
+- Indexing is a queue in the `sources` table: a row in `indexing` is a job, claimed with `FOR UPDATE SKIP LOCKED`. A model-server error is retried (3 attempts in all), an unreadable file fails at once, and a sweep every 30 s picks up sources left behind by a restart.
+- A source ends as `indexed` (with a count of stored and quarantined chunks) or `failed` (with a short reason). `POST /sources/{id}/reindex` indexes it again, e.g. after the embedding model changes.
 
 ## Flow 2: asking a question
 
@@ -122,8 +124,8 @@ sequenceDiagram
     W->>A: POST /rooms/{id}/messages
     A->>A: rate limit, length check
     A->>E: embed the question
-    A->>DB: vector top 5 + keyword top 5
-    A->>A: merge with reciprocal rank fusion
+    A->>DB: vector top 20 + keyword top 20
+    A->>A: merge with reciprocal rank fusion, keep the relevant top 5
     A->>DB: save the user message
     alt nothing relevant
         A-->>W: fixed "not found" reply (model not called)
@@ -141,9 +143,23 @@ sequenceDiagram
 | Search | Finds | Index |
 |---|---|---|
 | Vector (cosine similarity) | Questions phrased differently from the document | HNSW |
-| Keyword (`tsvector`, config `simple`) | Exact names, codes, order numbers | GIN |
+| Keyword (`tsvector`, configs `simple` + `indonesian`, any word of the question) | Exact names, codes, order numbers, other forms of a word | GIN |
 
-A vector hit counts only above `RELEVANCE_MIN` (0.53, measured for bge-m3: related questions scored 0.56–0.74, unrelated ones 0.28–0.51). Re-measure it when the embedding model changes.
+1. **Answerable?** Yes when the nearest chunk is at least `RELEVANCE_MIN` similar to the question, or when one chunk contains every word of the question (how a bare code or product name is found). Otherwise the "not found" reply is sent and the model is not called.
+2. **Order.** The top 20 of each search are merged with reciprocal rank fusion.
+3. **Keep.** A chunk stays when it is that similar itself or is one of the five best keyword matches; a table row is often far from the question as a vector, and its exact words are what find it. At most 5 go to the model.
+
+`RELEVANCE_MIN` is 0.47, measured for bge-m3: every answerable question in the eval set had a chunk at 0.49 or above, every off-topic one stayed at 0.46 or below. The gap is thin, so re-measure it on your own documents and whenever the embedding model changes.
+
+**Measured** with `tools/eval_retrieval.py` (41 questions and 10 off-topic ones over seven documents of a made-up shop):
+
+| Pipeline | Found in top 5 | At rank 1 | Off-topic kept out | Median search |
+|---|---|---|---|---|
+| Fixed-size chunks, all-words keyword search, similarity threshold | 33/41 | 31/41 | 10/10 | 28 ms |
+| Structure-aware chunks, any-word keyword search, `bge-reranker-v2-m3` (int8, CPU) as the judge at 0.5 | 29/41 | 29/41 | 10/10 | 5.2 s |
+| **Structure-aware chunks, any-word keyword search, the rule above (current)** | **41/41** | **33/41** | **10/10** | **30 ms** |
+
+The reranker was dropped: on CPU it added five seconds per question, its score could not separate right chunks (as low as 0.001) from off-topic ones (up to 0.04), and the right chunk was already in the first four candidates for every question. Worth measuring again on a much larger corpus or with a full-precision model on a GPU.
 
 **The prompt** is always the same shape:
 
@@ -162,6 +178,7 @@ Angle brackets in document text, file names, history and the question are replac
 | `GET` | `/health` | Liveness |
 | `POST` | `/sources` | Upload one file (multipart field `file`) |
 | `GET` | `/sources` | List sources with status, chunk and quarantine counts |
+| `POST` | `/sources/{id}/reindex` | Delete its chunks and index the stored file again (202) |
 | `DELETE` | `/sources/{id}` | Remove the source, its chunks and its file |
 | `POST` | `/rooms` | New room |
 | `GET` | `/rooms` | Rooms, most recent activity first, with a preview |
@@ -187,6 +204,8 @@ erDiagram
         int chunks
         int quarantined
         text error
+        int attempts "indexing tries"
+        timestamptz claimed_at "when a worker took it"
     }
     chunks {
         int id PK
@@ -194,7 +213,8 @@ erDiagram
         int page "null when the format has no pages"
         text text
         vector embedding "1024, HNSW cosine"
-        tsvector tsv "generated, GIN"
+        text embed_model "retrieval skips other models"
+        tsvector tsv "generated (simple + indonesian), GIN"
     }
     rooms {
         uuid id PK
@@ -225,7 +245,7 @@ erDiagram
 Run the red-team suite against whichever model is configured:
 
 ```bash
-cd apps/api && RELEVANCE_MIN=0.53 uv run pytest -m live
+cd apps/api && RELEVANCE_MIN=0.47 uv run pytest -m live
 ```
 
 ## Configuration
@@ -240,7 +260,7 @@ Everything is an environment variable read from `apps/api/.env`; `.env.example` 
 | `LLM_BASE_URL`, `LLM_API_KEY` | Ollama | Chat model server |
 | `LLM_MODEL`, `LLM_FALLBACK_MODEL`, `GUARD_MODEL` | `gemma3:12b`, empty, empty | See "Which model does what" |
 | `EMBED_MODEL`, `EMBED_BASE_URL`, `EMBED_API_KEY` | `bge-m3`, same as chat | Embedding server |
-| `RELEVANCE_MIN` | `0.53` | Similarity a chunk needs to count as relevant |
+| `RELEVANCE_MIN` | `0.47` | Similarity the nearest chunk needs before a question counts as answerable |
 | `MAX_UPLOAD_BYTES`, `MAX_UNZIPPED_BYTES`, `MAX_IMAGE_PIXELS` | 20 MB, 200 MB, 50 MP | Upload limits |
 | `MAX_MESSAGE_CHARS`, `CHAT_RATE_PER_MIN` | 2000, 20 | Chat limits |
 
@@ -263,6 +283,7 @@ apps/api/app/
   features/sources/            router, service, validation, extract, chunking, guard, models
   features/chat/               router, retrieval, prompt, models
   features/health/             router
+apps/api/migrations/           Alembic (async), one file per schema change
 apps/api/tests/                unit, HTTP and red-team tests
 apps/api/tools/                compare_models.py
 apps/web/src/
@@ -277,7 +298,6 @@ apps/web/src/
 | Gap | Why it matters |
 |---|---|
 | No authentication | Anyone who can reach the API can upload, delete and read every room. It binds to `127.0.0.1` until auth exists |
-| No migrations | `create_all` never alters an existing table; add Alembic before the first schema change that must keep data |
 | Upload size is checked after the body arrives | Cap the request body at the reverse proxy |
 | Rate limit is per process | Move the counters to Redis when there is more than one API instance |
 | Scanned PDFs | Only the text layer is read; a scan with no text ends as `failed` |

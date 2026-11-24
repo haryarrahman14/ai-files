@@ -9,7 +9,6 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
-from openai import APIError
 from pydantic import BaseModel, ConfigDict, field_validator
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -128,7 +127,7 @@ async def ask(room_id: uuid.UUID, body: Ask, session: AsyncSession = Depends(get
     history = [tuple(r) for r in (await session.execute(earlier.order_by(Message.created_at.desc()).limit(HISTORY)))]
     try:
         hits = await search(session, llm, body.content)
-    except APIError:  # model server down or the embedding model is missing
+    except Exception:  # embedding server down or embedding model missing
         raise HTTPException(503, "The model server is not available.") from None
 
     session.add(Message(room_id=room_id, role="user", content=body.content))
