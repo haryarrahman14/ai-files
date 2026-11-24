@@ -1,0 +1,82 @@
+"""Sources: upload, list, delete. Stored files are never served back."""
+
+import asyncio
+import hashlib
+import re
+import uuid
+from datetime import datetime
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, UploadFile
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.features.sources.models import Source
+from app.features.sources.service import index_source, store
+from app.features.sources.validation import RejectedFile, sniff
+from app.platform.config import settings
+from app.platform.db import get_session
+from app.platform.llm import get_llm
+
+router = APIRouter(prefix="/sources", tags=["sources"])
+
+
+class SourceOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+    kind: str
+    size: int
+    status: str
+    chunks: int
+    quarantined: int
+    error: str | None
+    created_at: datetime
+
+
+def display_name(raw: str | None) -> str:
+    """The last path segment, without control characters: a label, never a path."""
+    return re.sub(r"[\x00-\x1f\x7f]", "", (raw or "").replace("\\", "/").rsplit("/", 1)[-1])[-200:]
+
+
+@router.post("", status_code=201, response_model=SourceOut)
+async def upload(
+    file: UploadFile,
+    tasks: BackgroundTasks,
+    session: AsyncSession = Depends(get_session),
+    llm=Depends(get_llm),
+) -> Source:
+    # ponytail: the whole body is spooled before this limit applies; cap the body size at the reverse proxy
+    data = await file.read(settings.max_upload_bytes + 1)
+    name = display_name(file.filename)
+    try:
+        kind = sniff(data, name)
+    except RejectedFile as e:
+        raise HTTPException(422, str(e)) from None
+    stored_as = await asyncio.to_thread(store, data, kind)
+    source = Source(name=name, kind=kind, size=len(data), sha256=hashlib.sha256(data).hexdigest(), stored_as=stored_as)
+    session.add(source)
+    try:
+        await session.commit()
+    except IntegrityError:  # sha256 is unique: the same file is already here
+        (settings.upload_dir / stored_as).unlink()
+        raise HTTPException(409, "This file has already been uploaded.") from None
+    await session.refresh(source)
+    tasks.add_task(index_source, source.id, llm)
+    return source
+
+
+@router.get("", response_model=list[SourceOut])
+async def list_sources(session: AsyncSession = Depends(get_session)):
+    return (await session.scalars(select(Source).order_by(Source.created_at.desc()))).all()
+
+
+@router.delete("/{source_id}", status_code=204, response_class=Response)
+async def delete_source(source_id: uuid.UUID, session: AsyncSession = Depends(get_session)) -> None:
+    stored_as = await session.scalar(delete(Source).where(Source.id == source_id).returning(Source.stored_as))
+    if stored_as is None:
+        raise HTTPException(404, "Source not found.")
+    await session.commit()  # its chunks go with it (ON DELETE CASCADE)
+    (settings.upload_dir / stored_as).unlink(missing_ok=True)

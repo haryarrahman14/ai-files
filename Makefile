@@ -1,0 +1,18 @@
+.PHONY: db api web test lint
+
+db:  ## Postgres with pgvector on 127.0.0.1:5434
+	docker compose up -d --wait
+
+api:  ## FastAPI on 127.0.0.1:8000 (reads apps/api/.env)
+	cd apps/api && uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+
+web:  ## TanStack Start on localhost:3007
+	cd apps/web && pnpm dev
+
+test: db
+	cd apps/api && uv run pytest
+	cd apps/web && pnpm test
+
+lint:
+	cd apps/api && uv run ruff check . && uv run ruff format --check .
+	cd apps/web && pnpm check
