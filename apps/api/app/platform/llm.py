@@ -26,6 +26,7 @@ class LLM:
         """One short, deterministic answer (the upload guard's verdict)."""
         # Models that reason before answering spend output tokens on it: with a one-word cap they return nothing,
         # and an empty verdict quarantines the chunk. Measured on gpt-6-luna and deepseek-v4.1-flash.
+        # max_tokens, not the SDK's newer max_completion_tokens: Ollama's OpenAI-compatible API reads only max_tokens.
         response = await self.client.chat.completions.create(
             model=settings.guard_model or settings.llm_model, messages=messages, temperature=0, max_tokens=1024
         )
