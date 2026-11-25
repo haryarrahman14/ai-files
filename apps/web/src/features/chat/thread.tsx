@@ -7,7 +7,7 @@ import { useSources } from "../sources/api";
 import { count } from "../sources/view";
 import { type ChatMessage, type Citation, listMessages, postMessage } from "./api";
 import { Message } from "./message";
-import { RoomChips, useRooms } from "./rooms";
+import { RoomSwitch, useRooms } from "./rooms";
 import { readEvents } from "./stream";
 
 const FAILURES: Record<number, string> = {
@@ -87,7 +87,7 @@ export function Thread({ roomId }: { roomId: string }) {
           <span className="mute sm">Answering from {count(indexed, "document")}</span>
         )}
       </div>
-      <RoomChips roomId={roomId} />
+      <RoomSwitch roomId={roomId} />
       <div className="msgs" ref={list}>
         {messages.error && (
           <Message

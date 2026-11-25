@@ -5,7 +5,7 @@
 
 @layer base {
   /* Ported from mock/index.html. Changes: theme lives on <html data-theme>, page and sidebar state on .app,
-     links get the same reset and motion as buttons, .chips holds links. */
+     links get the same reset and motion as buttons. */
   :root {
     --shell: #03040b;
     --fog1: rgba(70, 76, 200, 0.3);
@@ -580,27 +580,30 @@
     line-height: 1.4;
     letter-spacing: -0.015em;
   }
-  .chips {
+  /* phone only: a bar that opens the rooms as a sheet */
+  .roombar {
     display: none;
+    align-items: center;
     gap: 8px;
-    overflow-x: auto;
     padding: 2px 0 12px;
-    scrollbar-width: none;
   }
-  .chips > * {
-    flex: none;
-    padding: 6px 14px;
-    border-radius: 999px;
-    background: var(--raised);
-    box-shadow: var(--edge);
+  .roombar .btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 7px 14px;
     font-size: 13px;
-    color: var(--mute);
   }
-  .chips .on {
-    color: var(--text);
-    box-shadow:
-      inset 0 0 0 1px color-mix(in srgb, var(--text) 30%, transparent),
-      0 1px 2px rgba(14, 18, 48, 0.06);
+  .roombar .count {
+    margin: 0;
+  }
+  .roomsheet .rooms {
+    display: flex;
+    width: auto;
+    max-height: 70dvh;
+    overflow-y: auto;
+    border: 0;
   }
 
   .msgs {
@@ -1667,28 +1670,6 @@
     background: var(--bad);
   }
 
-  .chip {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-  }
-  .chips > .chip {
-    padding: 0 4px 0 14px;
-  }
-  .chip > a {
-    max-width: 200px;
-    padding: 6px 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .chip .menu-btn {
-    width: 24px;
-    height: 24px;
-    margin: 0;
-    opacity: 1;
-  }
-
   .files .st.narrow {
     display: none;
   }
@@ -1743,8 +1724,19 @@
     .topbar {
       padding: 0 10px 0 16px;
     }
-    .chips {
+    .roombar {
       display: flex;
+    }
+    .roomsheet .rooms {
+      display: flex;
+    }
+    /* the rooms sheet comes up from the bottom edge */
+    .sheet.roomsheet {
+      width: 100%;
+      max-width: none;
+      margin: auto 0 0;
+      border-radius: 22px 22px 0 0;
+      padding-bottom: env(safe-area-inset-bottom);
     }
     main {
       border-radius: 26px 26px 0 0;

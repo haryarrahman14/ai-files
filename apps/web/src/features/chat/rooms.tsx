@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Ellipsis, Pencil, Plus, Trash } from "lucide-react";
-import { useId, useState } from "react";
+import { ChevronDown, Ellipsis, MessagesSquare, Pencil, Plus, Trash } from "lucide-react";
+import { useEffect, useId, useState } from "react";
 import { confirmAction, Dialog } from "../shell/dialog";
 import { toast } from "../shell/toast";
 import { type Room, createRoom, deleteRoom, listRooms, renameRoom } from "./api";
@@ -52,23 +52,36 @@ export function Rooms({ roomId }: { roomId: string }) {
   );
 }
 
-// The rooms list on mobile.
-export function RoomChips({ roomId }: { roomId: string }) {
+// On a phone: one bar to open every room as a sheet, and a button for a new one.
+export function RoomSwitch({ roomId }: { roomId: string }) {
   const rooms = useRooms().data ?? [];
   const add = useNewRoom();
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [roomId]); // a new room was opened from the sheet
   return (
-    <div className="chips">
-      {rooms.map((r) => (
-        <span key={r.id} className={r.id === roomId ? "chip on" : "chip"}>
-          <Link to="/chat/$roomId" params={{ roomId: r.id }}>
-            {r.title}
-          </Link>
-          <RoomMenu room={r} openId={roomId} />
-        </span>
-      ))}
-      <button disabled={add.isPending} onClick={() => add.mutate()}>
-        + New
+    <div className="roombar">
+      <button className="btn soft" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <MessagesSquare className="size-4" />
+        All rooms
+        {rooms.length > 0 && <span className="count">{rooms.length}</span>}
+        <ChevronDown className="size-4" />
       </button>
+      <button
+        className="icon edge"
+        aria-label="New room"
+        disabled={add.isPending}
+        onClick={() => add.mutate()}
+      >
+        <Plus className="i" />
+      </button>
+      {open && (
+        <Dialog label="Rooms" className="roomsheet" onClose={() => setOpen(false)}>
+          {/* picking a room, even the open one, closes the sheet */}
+          <div onClickCapture={(e) => (e.target as Element).closest("a") && setOpen(false)}>
+            <Rooms roomId={roomId} />
+          </div>
+        </Dialog>
+      )}
     </div>
   );
 }
