@@ -2,12 +2,13 @@
 
 import asyncio
 import hashlib
+import html
 import re
 import uuid
 from datetime import datetime
 from urllib.parse import quote
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import delete, select, update
@@ -62,6 +63,24 @@ PREVIEW_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": "sandbox; default-src 'none'; style-src 'unsafe-inline'",
 }
+
+
+NO_PREVIEW = """<!doctype html><meta charset="utf-8"><style>
+:root{color-scheme:light dark;font:15px/1.5 -apple-system,system-ui,sans-serif;color:#6b6d76}
+body{margin:0;min-height:100vh;display:grid;place-items:center;text-align:center;padding:24px;box-sizing:border-box}
+b{display:block;color:CanvasText;font-weight:600;margin-bottom:4px}</style>
+<div><b>No preview</b>{reason}</div>"""
+
+
+async def shown(request: Request, make):
+    """The file and preview endpoints open inside a frame: there an error is a calm page, not raw JSON."""
+    try:
+        return await make()
+    except HTTPException as e:
+        if "text/html" not in request.headers.get("accept", ""):
+            raise
+        page = NO_PREVIEW.replace("{reason}", html.escape(str(e.detail)))
+        return HTMLResponse(page, status_code=e.status_code, headers=PREVIEW_HEADERS)
 
 
 def display_name(raw: str | None) -> str:
@@ -133,8 +152,14 @@ def stored_file(source: Source):
 
 
 @router.get("/{source_id}/file")
-async def source_file(source_id: uuid.UUID, download: bool = False, session: AsyncSession = Depends(get_session)):
+async def source_file(
+    request: Request, source_id: uuid.UUID, download: bool = False, session: AsyncSession = Depends(get_session)
+):
     """The stored original, never a path from the request. Word and Excel always download."""
+    return await shown(request, lambda: _file(source_id, download, session))
+
+
+async def _file(source_id: uuid.UUID, download: bool, session: AsyncSession):
     source = await get_source(source_id, session)
     path = stored_file(source)
     ext = source.name[source.name.rfind(".") :].lower()  # the upload gate checked it against KINDS
@@ -150,8 +175,12 @@ async def source_file(source_id: uuid.UUID, download: bool = False, session: Asy
 
 
 @router.get("/{source_id}/preview", response_class=HTMLResponse)
-async def source_preview(source_id: uuid.UUID, session: AsyncSession = Depends(get_session)):
+async def source_preview(request: Request, source_id: uuid.UUID, session: AsyncSession = Depends(get_session)):
     """Word and Excel as a plain, escaped HTML page, built in a child process; nothing from the file runs."""
+    return await shown(request, lambda: _preview(source_id, session))
+
+
+async def _preview(source_id: uuid.UUID, session: AsyncSession):
     source = await get_source(source_id, session)
     if source.kind not in OFFICE_TYPES:
         raise HTTPException(404, "There is no preview for this kind of file.")

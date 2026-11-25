@@ -154,3 +154,20 @@ async def test_preview_is_only_for_word_and_excel(client):
     source_id = (await upload(client, "kebijakan.pdf", pdf_bytes("Refund 7 hari"))).json()["id"]
     assert (await client.get(f"/sources/{source_id}/preview")).status_code == 404
     assert (await client.get(f"/sources/{UNKNOWN}/preview")).status_code == 404
+
+
+async def test_a_missing_file_opened_in_a_frame_shows_a_calm_page_not_json(client, uploads):
+    source_id = (await upload(client, "harga.xlsx", xlsx_bytes([["Produk", "Harga"]]))).json()["id"]
+    for path in uploads.iterdir():
+        path.unlink()
+    for endpoint in ("file", "preview"):
+        r = await client.get(f"/sources/{source_id}/{endpoint}", headers={"Accept": "text/html,*/*;q=0.8"})
+        assert r.status_code == 404
+        assert r.headers["content-type"].startswith("text/html")
+        assert "sandbox" in r.headers["content-security-policy"]
+        assert "The stored file is missing." in r.text
+        assert '{"detail"' not in r.text
+        # an API client that asks for JSON still gets JSON
+        assert (await client.get(f"/sources/{source_id}/{endpoint}")).json() == {
+            "detail": "The stored file is missing."
+        }
