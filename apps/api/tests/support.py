@@ -10,6 +10,8 @@ from docx import Document
 from openpyxl import Workbook
 from PIL import Image, ImageDraw, ImageFont
 
+from app.features.chat.prompt import FOLLOW_UP
+
 EMBED_DIM = 1024  # bge-m3; the chunks.embedding column has this size
 
 
@@ -107,6 +109,8 @@ class FakeLLM:
         self.calls: list[list[dict]] = []
         self.blind = False  # True: every text embeds to the same vector, so vector search cannot tell chunks apart
         self.planted = ["ZX-7731"]  # the upload guard says YA to any text holding one of these
+        self.standalone: str | None = None  # what the rewrite returns; None = the follow-up unchanged
+        self.rewrites: list[list[dict]] = []
 
     async def embed(self, texts: list[str]) -> list[list[float]]:
         if self.blind:
@@ -116,6 +120,11 @@ class FakeLLM:
     async def complete(self, messages: list[dict]) -> str:
         """The guard's yes/no question. Kept out of `calls`, which counts chat answers only."""
         return "YA" if any(marker in messages[-1]["content"] for marker in self.planted) else "TIDAK"
+
+    async def rewrite(self, messages: list[dict]) -> str:
+        """The follow-up rewrite. Kept out of `calls` too; `rewrites` counts it."""
+        self.rewrites.append(messages)
+        return self.standalone if self.standalone is not None else messages[-1]["content"].rsplit(FOLLOW_UP, 1)[-1]
 
     async def stream(self, messages: list[dict]):
         self.calls.append(messages)

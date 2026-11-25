@@ -1,15 +1,16 @@
-"""Sources: upload, list, detail, chunks, the original file, its preview, reindex, delete."""
+"""Sources: upload, list, detail, collection label, chunks, the original file, its preview, reindex, delete."""
 
 import html
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse
 
 from app.features.jobs.worker import requeue, run_pending
 from app.features.sources import service
 from app.features.sources.models import Source
-from app.features.sources.schemas import ChunkOut, SourceOut
+from app.features.sources.schemas import ChunkOut, Collection, SourceOut, SourcePatch
 from app.platform.config import settings
 from app.platform.db import Db
 from app.platform.llm import LLMDep
@@ -45,10 +46,16 @@ async def shown(request: Request, make):
 
 
 @router.post("", status_code=201, response_model=SourceOut)
-async def upload(file: UploadFile, tasks: BackgroundTasks, session: Db, llm: LLMDep) -> Source:
+async def upload(
+    file: UploadFile,
+    tasks: BackgroundTasks,
+    session: Db,
+    llm: LLMDep,
+    collection: Annotated[Collection, Form()] = None,
+) -> Source:
     # ponytail: the whole body is spooled before this limit applies; cap the body size at the reverse proxy
     data = await file.read(settings.max_upload_bytes + 1)
-    source = await service.add_source(session, data, file.filename)
+    source = await service.add_source(session, data, file.filename, collection)
     tasks.add_task(run_pending, llm, [source.id])  # the row is the job; the sweep in app.main also picks it up
     return source
 
@@ -61,6 +68,12 @@ async def list_sources(session: Db):
 @router.get("/{source_id}", response_model=SourceOut)
 async def source_detail(source_id: uuid.UUID, session: Db) -> Source:
     return await service.get_source(session, source_id)
+
+
+@router.patch("/{source_id}", response_model=SourceOut)
+async def update_source(source_id: uuid.UUID, body: SourcePatch, session: Db) -> Source:
+    """Set or clear the collection label. Its chunks are not touched: the filter joins on the source."""
+    return await service.set_collection(session, source_id, body.collection)
 
 
 @router.get("/{source_id}/chunks", response_model=list[ChunkOut])

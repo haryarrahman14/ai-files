@@ -8,6 +8,8 @@ os.environ.update(
     DATABASE_URL="postgresql+asyncpg://postgres:postgres@127.0.0.1:5434/aifiles_test",
     UPLOAD_DIR=str(UPLOADS),
     CHAT_RATE_PER_MIN="1000",
+    LANGFUSE_PUBLIC_KEY="",  # tracing off, whatever .env says
+    LANGFUSE_SECRET_KEY="",
 )
 # the fake bag-of-words embedding scores far lower than a real model; set RELEVANCE_MIN to override for live runs
 os.environ.setdefault("RELEVANCE_MIN", "0.15")

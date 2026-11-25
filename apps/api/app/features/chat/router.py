@@ -1,4 +1,4 @@
-"""Rooms and messages. An answer streams as server-sent events: token... then one done event."""
+"""Rooms and messages. An answer streams as server-sent events: token... then one done event. Readers rate answers."""
 
 import uuid
 
@@ -6,12 +6,13 @@ from fastapi import APIRouter, Depends, Response
 from fastapi.responses import StreamingResponse
 
 from app.features.chat import service
-from app.features.chat.schemas import Ask, MessageOut, Rename, RoomOut
+from app.features.chat.schemas import Ask, Feedback, MessageOut, RoomOut, RoomPatch
 from app.platform.db import Db
 from app.platform.llm import LLMDep
 from app.platform.ratelimit import rate_limit
 
 router = APIRouter(prefix="/rooms", tags=["chat"])
+messages_router = APIRouter(prefix="/messages", tags=["chat"])
 
 
 @router.post("", status_code=201, response_model=RoomOut)
@@ -25,8 +26,9 @@ async def list_rooms(session: Db):
 
 
 @router.patch("/{room_id}", response_model=RoomOut)
-async def rename_room(room_id: uuid.UUID, body: Rename, session: Db):
-    return await service.rename_room(session, room_id, body.title)
+async def update_room(room_id: uuid.UUID, body: RoomPatch, session: Db):
+    """Rename (`title`) and/or set the collection filter (`collection`, null for every source)."""
+    return await service.update_room(session, room_id, body)
 
 
 @router.delete("/{room_id}", status_code=204, response_class=Response)
@@ -43,3 +45,9 @@ async def list_messages(room_id: uuid.UUID, session: Db):
 async def ask(room_id: uuid.UUID, body: Ask, session: Db, llm: LLMDep):
     stream = await service.ask(session, llm, room_id, body.content)
     return StreamingResponse(stream, media_type="text/event-stream")
+
+
+@messages_router.post("/{message_id}/feedback", status_code=204, response_class=Response)
+async def rate_answer(message_id: uuid.UUID, body: Feedback, session: Db) -> None:
+    """A reader's thumbs up or down on an answer; sending again replaces it."""
+    await service.rate_answer(session, message_id, body.value)

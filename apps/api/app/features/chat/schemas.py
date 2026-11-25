@@ -1,9 +1,10 @@
 import uuid
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
 
+from app.features.sources.schemas import Collection
 from app.platform.config import settings
 
 TITLE_CHARS = 60
@@ -15,6 +16,7 @@ class RoomOut(BaseModel):
     id: uuid.UUID
     title: str | None
     preview: str | None
+    collection: str | None
     updated_at: datetime
 
 
@@ -25,6 +27,7 @@ class MessageOut(BaseModel):
     role: str
     content: str
     citations: list[dict]
+    feedback: str | None
     created_at: datetime
 
 
@@ -42,5 +45,12 @@ class Ask(BaseModel):
         return v
 
 
-class Rename(BaseModel):
-    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=TITLE_CHARS)]
+class RoomPatch(BaseModel):
+    """Either field may be left out, and only the fields sent change (null clears the filter)."""
+
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=TITLE_CHARS)] | None = None
+    collection: Collection = None
+
+
+class Feedback(BaseModel):
+    value: Literal["up", "down"]

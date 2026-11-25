@@ -1,4 +1,5 @@
-"""Model routing: chat falls back to a second model, and the upload guard (and the question rewrite) can run on\nits own model. The chat models are LangChain models; these tests swap them for fakes."""
+"""Model routing: chat falls back to a second model, and the upload guard (and the question rewrite) can run on
+its own model. The chat models are LangChain models; these tests swap them for fakes."""
 
 from types import SimpleNamespace
 from typing import Any
