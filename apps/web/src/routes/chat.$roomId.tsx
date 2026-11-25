@@ -5,6 +5,7 @@ import { detailSearch } from "@/features/sources/lib/search-params";
 // ?open=<id> shows a cited document over the chat, the same detail as on Files.
 export const Route = createFileRoute("/chat/$roomId")({
   validateSearch: detailSearch,
+  head: () => ({ meta: [{ title: "Chat · AI Files" }] }),
   component: ChatRoute,
 });
 

@@ -5,6 +5,7 @@ import { detailSearch } from "@/features/sources/lib/search-params";
 // Sources / Files. ?open=<id> shows that document's detail; &tab=chunks opens it on "What the AI reads".
 export const Route = createFileRoute("/sources")({
   validateSearch: detailSearch,
+  head: () => ({ meta: [{ title: "Files · AI Files" }] }),
   component: FilesRoute,
 });
 

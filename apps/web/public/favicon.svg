@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="orb" cx="50%" cy="46%" r="50%">
+      <stop offset="50%" stop-color="#03040f"/>
+      <stop offset="78%" stop-color="#1b2c86"/>
+      <stop offset="100%" stop-color="#c3cfff"/>
+    </radialGradient>
+    <clipPath id="round"><circle cx="32" cy="32" r="30"/></clipPath>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="url(#orb)"/>
+  <g clip-path="url(#round)">
+    <path d="M0 36Q16 22 32 36T64 36V64H0Z" fill="#6980ff" fill-opacity=".34" stroke="#c3d0ff" stroke-opacity=".9" stroke-width="2"/>
+    <path d="M0 46Q16 36 32 46T64 46V64H0Z" fill="#6980ff" fill-opacity=".2" stroke="#c3d0ff" stroke-opacity=".5" stroke-width="1.5"/>
+  </g>
+</svg>

@@ -5,6 +5,7 @@ import { detailSearch } from "@/features/sources/lib/search-params";
 // Sources / Queue. ?open=<id> shows that document's detail over the queue, the same as on Files.
 export const Route = createFileRoute("/sources_/queue")({
   validateSearch: detailSearch,
+  head: () => ({ meta: [{ title: "Queue · AI Files" }] }),
   component: QueueRoute,
 });
 
