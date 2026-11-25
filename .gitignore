@@ -10,3 +10,4 @@ dist/
 uploads/
 .DS_Store
 models/
+.claude/worktrees/
