@@ -13,7 +13,8 @@ export type Source = {
   attempts: number;
   created_at: string;
 };
-export type Chunk = { id: string; page: number | null; text: string };
+// quarantined: held back by the upload guard; listed for review, never searched.
+export type Chunk = { id: number; page: number | null; text: string; quarantined: boolean };
 
 const one = (id: string) => `/sources/${encodeURIComponent(id)}`;
 

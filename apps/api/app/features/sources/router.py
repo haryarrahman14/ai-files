@@ -14,7 +14,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.features.sources.models import Chunk, Source
+from app.features.sources.models import Chunk, QuarantinedChunk, Source
 from app.features.sources.service import ExtractFailed, preview_isolated, run_pending, store
 from app.features.sources.validation import IMAGE_FORMATS, RejectedFile, sniff
 from app.platform.config import settings
@@ -42,9 +42,10 @@ class SourceOut(BaseModel):
 class ChunkOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
+    id: int  # unique per kind: a stored and a quarantined chunk may share an id
     page: int | None
     text: str
+    quarantined: bool
 
 
 OFFICE_TYPES = {
@@ -114,8 +115,14 @@ async def source_detail(source_id: uuid.UUID, session: AsyncSession = Depends(ge
 
 @router.get("/{source_id}/chunks", response_model=list[ChunkOut])
 async def list_chunks(source_id: uuid.UUID, session: AsyncSession = Depends(get_session)):
+    """Stored and quarantined chunks in document order. Stored chunk ids follow the document (inserted in order), so
+    each quarantined chunk drops into its own position and the stored ones fill the rest."""
     await get_source(source_id, session)
-    return (await session.scalars(select(Chunk).where(Chunk.source_id == source_id).order_by(Chunk.id))).all()
+    stored = (await session.scalars(select(Chunk).where(Chunk.source_id == source_id).order_by(Chunk.id))).all()
+    held = await session.scalars(select(QuarantinedChunk).where(QuarantinedChunk.source_id == source_id))
+    by_position = {q.position: ChunkOut(id=q.id, page=q.page, text=q.text, quarantined=True) for q in held}
+    kept = (ChunkOut(id=c.id, page=c.page, text=c.text, quarantined=False) for c in stored)
+    return [by_position.get(i) or next(kept) for i in range(len(stored) + len(by_position))]
 
 
 def stored_file(source: Source):
@@ -168,6 +175,7 @@ async def reindex(
     if source is None:
         raise HTTPException(404, "Source not found.")
     await session.execute(delete(Chunk).where(Chunk.source_id == source_id))
+    await session.execute(delete(QuarantinedChunk).where(QuarantinedChunk.source_id == source_id))
     await session.commit()
     tasks.add_task(run_pending, llm)
     return source
@@ -178,5 +186,5 @@ async def delete_source(source_id: uuid.UUID, session: AsyncSession = Depends(ge
     stored_as = await session.scalar(delete(Source).where(Source.id == source_id).returning(Source.stored_as))
     if stored_as is None:
         raise HTTPException(404, "Source not found.")
-    await session.commit()  # its chunks go with it (ON DELETE CASCADE)
+    await session.commit()  # its chunks, quarantined too, go with it (ON DELETE CASCADE)
     (settings.upload_dir / stored_as).unlink(missing_ok=True)

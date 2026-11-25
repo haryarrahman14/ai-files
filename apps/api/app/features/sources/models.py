@@ -52,3 +52,17 @@ class Chunk(Base):
     embedding: Mapped[list[float]] = mapped_column(Vector(EMBED_DIM))
     embed_model: Mapped[str] = mapped_column(Text)  # vectors from two models are never compared
     tsv: Mapped[str] = mapped_column(TSVECTOR, Computed(TSV, persisted=True))
+
+
+class QuarantinedChunk(Base):
+    """A chunk the upload guard held back: kept for review only, in its own table so search can never reach it."""
+
+    __tablename__ = "quarantined_chunks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("sources.id", ondelete="CASCADE"), index=True
+    )
+    position: Mapped[int] = mapped_column(Integer)  # the chunker's index, to merge with stored chunks in order
+    page: Mapped[int | None] = mapped_column(Integer)
+    text: Mapped[str] = mapped_column(Text)

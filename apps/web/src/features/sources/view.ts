@@ -74,6 +74,7 @@ export function shortReason(reason: string, fallback: string) {
   if (/macros/i.test(reason)) return "Files with macros are not accepted";
   if (/took too long/i.test(reason)) return "Took too long to read";
   if (/attempts/i.test(reason)) return "Failed 3 times";
+  if (/model server/i.test(reason)) return "Model unavailable";
   return fallback;
 }
 

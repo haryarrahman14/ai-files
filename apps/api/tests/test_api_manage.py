@@ -32,7 +32,7 @@ async def test_chunks_show_what_the_assistant_reads(client):
     source_id = (await upload(client, "ketentuan.docx", docx_bytes(*paragraphs))).json()["id"]
     chunks = (await client.get(f"/sources/{source_id}/chunks")).json()
     assert len(chunks) == (await client.get(f"/sources/{source_id}")).json()["chunks"] > 1
-    assert [set(c) for c in chunks] == [{"id", "page", "text"}] * len(chunks)
+    assert [set(c) for c in chunks] == [{"id", "page", "text", "quarantined"}] * len(chunks)
     assert [c["id"] for c in chunks] == sorted(c["id"] for c in chunks)
     assert chunks[0]["text"].startswith("Ketentuan nomor 1")
     assert (await client.get(f"/sources/{UNKNOWN}/chunks")).status_code == 404

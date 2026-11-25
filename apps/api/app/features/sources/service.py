@@ -13,7 +13,7 @@ from sqlalchemy import Row, func, or_, select, update
 
 from app.features.sources.chunking import chunk
 from app.features.sources.guard import is_instruction
-from app.features.sources.models import Chunk, Source
+from app.features.sources.models import Chunk, QuarantinedChunk, Source
 from app.features.sources.validation import clean_image
 from app.platform.config import settings
 from app.platform.db import Session
@@ -120,8 +120,8 @@ async def _claim(seen: list[uuid.UUID]) -> Row | None:
 
 
 async def _attempt(job: Row, llm) -> None:
-    """Chunks and the outcome commit together, and only while the claim is still ours: a failed, retried, deleted,
-    reindexed or taken-over attempt leaves no chunks behind."""
+    """Chunks (stored and quarantined) and the outcome commit together, and only while the claim is still ours: a
+    failed, retried, deleted, reindexed or taken-over attempt leaves no chunks behind."""
     async with Session() as session:  # no connection is held while the file is parsed
         try:
             if job.attempts > MAX_ATTEMPTS:  # the earlier attempts died with their process
@@ -138,6 +138,11 @@ async def _attempt(job: Row, llm) -> None:
             session.add_all(
                 Chunk(source_id=job.id, page=page, text=text, embedding=vector, embed_model=settings.embed_model)
                 for (page, text), vector in zip(kept, vectors, strict=True)
+            )
+            session.add_all(
+                QuarantinedChunk(source_id=job.id, position=i, page=page, text=text)
+                for i, ((page, text), bad) in enumerate(zip(pieces, flagged, strict=True))
+                if bad
             )
             await session.flush()
             values = {"status": "indexed", "chunks": len(kept), "quarantined": len(pieces) - len(kept)}

@@ -1003,6 +1003,18 @@
     white-space: pre-wrap;
     font-size: 14px;
   }
+  .chunks .held {
+    background: color-mix(in srgb, var(--warn) 10%, var(--bg));
+    box-shadow: inset 3px 0 0 var(--warn);
+  }
+  .chunks .why {
+    display: block;
+    margin-top: 6px;
+    color: var(--warn);
+  }
+  .chunk-filter {
+    margin: 14px 14px 0;
+  }
   .panel > .mute {
     padding: 16px;
   }

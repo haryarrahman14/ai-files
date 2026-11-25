@@ -62,7 +62,15 @@ export function useSourceActions() {
   };
 }
 
-export function SourceDetail({ id, onClose }: { id: string; onClose: () => void }) {
+export function SourceDetail({
+  id,
+  tab: initial = "preview",
+  onClose,
+}: {
+  id: string;
+  tab?: "preview" | "chunks";
+  onClose: () => void;
+}) {
   const listed = useSources();
   const one = useQuery({
     queryKey: ["source", id],
@@ -70,7 +78,7 @@ export function SourceDetail({ id, onClose }: { id: string; onClose: () => void 
     refetchInterval: (q) => (q.state.data?.status === "indexing" ? 2000 : false),
   });
   const s = one.data ?? listed.data?.find((x) => x.id === id);
-  const [tab, setTab] = useState<"preview" | "chunks">("preview");
+  const [tab, setTab] = useState(initial);
   const actions = useSourceActions();
 
   if (!s) {
@@ -179,10 +187,17 @@ function Preview({ s }: { s: Source }) {
   return <iframe className="pdf" src={src} title={s.name} />;
 }
 
-// The text the AI answers from, exactly as stored. Plain text only: it came out of an untrusted file.
-// Keyed by status too, so the list reloads when indexing finishes.
+const SHOW = [
+  ["all", "All"],
+  ["used", "Used"],
+  ["held", "Quarantined"],
+] as const;
+
+// The text the AI answers from, exactly as stored, with the quarantined chunks in their place.
+// Plain text only: it came out of an untrusted file. Keyed by status too, so the list reloads when indexing finishes.
 function Chunks({ id, status }: { id: string; status: Source["status"] }) {
   const chunks = useQuery({ queryKey: ["chunks", id, status], queryFn: () => listChunks(id) });
+  const [show, setShow] = useState<(typeof SHOW)[number][0]>("all");
   if (chunks.isPending) return <p className="mute sm">Loading…</p>;
   if (chunks.error) return <p className="mute sm">Couldn't load the content.</p>;
   if (!chunks.data.length)
@@ -192,14 +207,38 @@ function Chunks({ id, status }: { id: string; status: Source["status"] }) {
         <span className="mute sm">They appear once the document is indexed.</span>
       </div>
     );
+  const held = chunks.data.some((c) => c.quarantined);
+  const shown = chunks.data.filter((c) => show === "all" || c.quarantined === (show === "held"));
   return (
-    <ol className="chunks">
-      {chunks.data.map((c) => (
-        <li key={c.id}>
-          {c.page != null && <span className="mute sm">p. {c.page}</span>}
-          <p>{c.text}</p>
-        </li>
-      ))}
-    </ol>
+    <>
+      {held && (
+        <div className="seg chunk-filter" role="group" aria-label="Show chunks">
+          {SHOW.map(([key, text]) => (
+            <button
+              key={key}
+              className={show === key ? "on" : undefined}
+              onClick={() => setShow(key)}
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+      )}
+      <ol className="chunks">
+        {shown.map((c) => (
+          // a stored and a quarantined chunk can share an id
+          <li key={`${c.quarantined}-${c.id}`} className={c.quarantined ? "held" : undefined}>
+            {c.quarantined && <span className="tag">Quarantined</span>}
+            {c.page != null && <span className="mute sm">p. {c.page}</span>}
+            <p>{c.text}</p>
+            {c.quarantined && (
+              <span className="sm why">
+                Held back: it looked like instructions for the AI, so the assistant never sees it.
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </>
   );
 }

@@ -76,9 +76,10 @@ export function Sources() {
   const queryClient = useQueryClient();
   const sources = useSources();
   const actions = useSourceActions();
-  const { open } = useSearch({ from: "/sources" });
+  const { open, tab } = useSearch({ from: "/sources" });
   const navigate = useNavigate({ from: "/sources" });
-  const show = (id?: string) => navigate({ search: id ? { open: id } : {} });
+  const show = (id?: string, tab?: "chunks") =>
+    navigate({ search: id ? { open: id, ...(tab && { tab }) } : {} });
 
   const [local, setLocal] = useState<Local[]>([]);
   const [over, setOver] = useState(false);
@@ -275,7 +276,10 @@ export function Sources() {
             <ul className="files">
               {shown.map((s) => (
                 <li key={s.id}>
-                  <button className="open" onClick={() => show(s.id)}>
+                  <button
+                    className="open"
+                    onClick={() => show(s.id, s.quarantined ? "chunks" : undefined)}
+                  >
                     <Row name={s.name} size={s.size} status={statusOf(s)} />
                   </button>
                   <RowButton label={`Delete ${s.name}`} onClick={() => actions.remove(s)}>
@@ -316,7 +320,7 @@ export function Sources() {
           )}
         </div>
       </div>
-      {open && <SourceDetail key={open} id={open} onClose={() => show()} />}
+      {open && <SourceDetail key={open} id={open} tab={tab} onClose={() => show()} />}
     </section>
   );
 }
