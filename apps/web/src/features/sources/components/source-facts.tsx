@@ -3,12 +3,14 @@ import { Badge } from "@/components/ui/badge";
 import { when } from "@/lib/format";
 import { KIND, MAX_ATTEMPTS, STATUS, formatSize } from "../lib/view";
 import type { Source } from "../types";
+import { CollectionField } from "./collection-field";
 
 // The facts are a small key/value table: a hairline box, rows split by hairlines.
 export function SourceFacts({ source: s }: { source: Source }) {
   const [tone, label] = STATUS[s.status];
   const facts: [string, ReactNode][] = [
     ["Type", KIND[s.kind]],
+    ["Collection", <CollectionField key={s.id} source={s} />],
     ["Size", formatSize(s.size)],
     ["Uploaded", s.created_at ? when(s.created_at) : "—"],
     ["Status", <Badge variant={tone}>{label}</Badge>],
