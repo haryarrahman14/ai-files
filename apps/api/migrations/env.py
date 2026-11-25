@@ -8,6 +8,7 @@ from sqlalchemy import pool
 from sqlalchemy.ext.asyncio import create_async_engine
 
 import app.features.chat.models
+import app.features.jobs.models
 import app.features.sources.models  # noqa: F401  (registers the tables on Base.metadata for autogenerate)
 from app.platform.config import settings
 from app.platform.db import Base

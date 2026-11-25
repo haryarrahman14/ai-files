@@ -1,6 +1,6 @@
 """Text extraction: every supported file type becomes a list of (page, text)."""
 
-from app.features.sources.extract import extract
+from app.features.sources.ingest.extract import extract
 
 from support import docx_bytes, pdf_bytes, png_bytes, xlsx_bytes
 

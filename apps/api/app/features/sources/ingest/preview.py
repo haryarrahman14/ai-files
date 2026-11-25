@@ -1,8 +1,8 @@
 """A preview page that looks like the file: a spreadsheet grid for Excel, a white page for Word.
 
 Every bit of document text is escaped and formulas never run; the page has no script, so switching sheets is
-plain links plus CSS `:target`. Run as `python -m app.features.sources.preview <path> <kind>` it prints the page;
-the service runs it in its own process with a timeout, exactly like extraction.
+plain links plus CSS `:target`. Run as `python -m app.features.sources.ingest.preview <path> <kind>` it prints the
+page; isolation.py runs it in its own process with a timeout, exactly like extraction.
 """
 
 import contextlib

@@ -2,7 +2,9 @@
 
 from collections.abc import AsyncIterator
 from functools import cache
+from typing import Annotated
 
+from fastapi import Depends
 from openai import APIError, AsyncOpenAI
 
 from app.platform.config import settings
@@ -52,3 +54,6 @@ class LLM:
 @cache
 def get_llm() -> LLM:
     return LLM()
+
+
+LLMDep = Annotated[LLM, Depends(get_llm)]  # tests override get_llm with a fake

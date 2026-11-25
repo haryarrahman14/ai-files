@@ -5,7 +5,7 @@ import io
 import pytest
 from PIL import Image
 
-from app.features.sources.validation import RejectedFile, clean_image, sniff
+from app.features.sources.ingest.validation import RejectedFile, clean_image, sniff
 from app.platform.config import settings
 
 from support import docx_bytes, pdf_bytes, png_bytes, with_member, xlsx_bytes, zip_bytes

@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 
 from test_indexing_queue import model_is_down, queued
 
-from app.features.sources.service import MAX_ATTEMPTS, run_pending
+from app.features.jobs.worker import MAX_ATTEMPTS, run_pending
 
 from support import docx_bytes, upload, zip_bytes
 

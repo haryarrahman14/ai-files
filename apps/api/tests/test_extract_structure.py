@@ -5,7 +5,7 @@ import io
 
 from docx import Document
 
-from app.features.sources.extract import extract
+from app.features.sources.ingest.extract import extract
 
 from support import xlsx_bytes
 

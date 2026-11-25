@@ -19,7 +19,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from sqlalchemy import delete, func
 
-from app.features.sources.models import IndexAttempt, Source
+from app.features.jobs.models import IndexAttempt
+from app.features.sources.models import Source
 from app.platform.db import Session, engine
 
 DOWN = "The model server did not respond."

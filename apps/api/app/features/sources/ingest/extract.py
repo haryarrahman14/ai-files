@@ -1,7 +1,7 @@
 """Text extraction: a stored file becomes a list of (page number or None, text). Formulas and macros never run.
 
-Run as `python -m app.features.sources.extract <path> <kind>` it prints the result as JSON; the service uses that
-to parse each upload in a separate process it can kill.
+Run as `python -m app.features.sources.ingest.extract <path> <kind>` it prints the result as JSON; isolation.py
+uses that to parse each upload in a separate process it can kill.
 """
 
 import contextlib

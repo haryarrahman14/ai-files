@@ -2,7 +2,7 @@
 
 from itertools import pairwise
 
-from app.features.sources.chunking import chunk
+from app.features.sources.ingest.chunking import chunk
 
 SENTENCES = [f"Kalimat nomor {i} menjelaskan kebijakan layanan pelanggan kami." for i in range(1, 121)]
 LONG = " ".join(SENTENCES)

@@ -1,7 +1,9 @@
-"""Async SQLAlchemy engine and one session per request. The models live in each feature."""
+"""Async SQLAlchemy engine and one session per request (`Db` in a route). The models live in each feature."""
 
 from collections.abc import AsyncIterator
+from typing import Annotated
 
+from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
 
@@ -19,3 +21,6 @@ Session = async_sessionmaker(engine, expire_on_commit=False)
 async def get_session() -> AsyncIterator[AsyncSession]:
     async with Session() as session:
         yield session
+
+
+Db = Annotated[AsyncSession, Depends(get_session)]

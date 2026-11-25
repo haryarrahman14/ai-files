@@ -2,6 +2,8 @@
 
 import re
 
+from app.platform.untrusted import NEUTRAL  # untrusted text can never leave (or fake) the documents block
+
 SYSTEM_PROMPT = (
     "Kamu adalah asisten layanan pelanggan yang ramah dan sopan. Jawab dalam bahasa yang dipakai pelanggan, "
     "singkat dan jelas.\n"
@@ -19,8 +21,6 @@ SYSTEM_PROMPT = (
 
 HISTORY = 6  # earlier messages the model sees
 ROLES = ("user", "assistant")
-# Untrusted text cannot open or close any tag, so it can never leave (or fake) the documents block.
-NEUTRAL = str.maketrans({"<": "\u2039", ">": "\u203a"})  # < > become single angle quotes
 # The model cannot repeat a link it never saw. The link ends before trailing punctuation.
 LINK = re.compile(r"(?:https?://|www\.)\S*[^\s.,;:!?)\]]", re.IGNORECASE)
 
