@@ -1,5 +1,6 @@
-// Pure helpers behind the Sources and queue pages: search, filter, sort, the queue, and how a source reads.
-import type { Source } from "./api";
+// Pure helpers behind the Files and Queue pages: search, filter, sort, the queue, and how a source reads.
+import type { Tone } from "@/components/ui/badge";
+import type { Source } from "../types";
 
 export type Status = "all" | Source["status"];
 export type Sort = "new" | "name" | "size" | "kind";
@@ -42,9 +43,6 @@ export const formatSize = (bytes: number) =>
     ? `${number.format(Math.max(1, Math.round(bytes / 1e3)))} KB`
     : `${number.format(bytes / 1e6)} MB`;
 
-/** "1 chunk", "3 chunks". */
-export const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-
 export const ext = (name: string) =>
   name.includes(".") ? name.split(".").pop()!.slice(0, 4).toUpperCase() : "?";
 
@@ -55,7 +53,7 @@ export const KIND: Record<Source["kind"], string> = {
   image: "Image",
 };
 
-export const STATUS: Record<Source["status"], [tone: string, label: string]> = {
+export const STATUS: Record<Source["status"], [tone: Tone, label: string]> = {
   indexed: ["ok", "Indexed"],
   indexing: ["run", "Processing"],
   failed: ["bad", "Failed"],
@@ -79,21 +77,3 @@ export function shortReason(reason: string, fallback: string) {
   if (/stopped/i.test(reason)) return "Interrupted";
   return fallback;
 }
-
-const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
-/** "5 minutes ago", from an ISO time. */
-export function ago(iso: string, now = Date.now()) {
-  const s = (new Date(iso).getTime() - now) / 1000;
-  for (const [unit, size] of [
-    ["day", 86400],
-    ["hour", 3600],
-    ["minute", 60],
-  ] as const)
-    if (Math.abs(s) >= size) return relative.format(Math.round(s / size), unit);
-  return "just now";
-}
-
-export const when = (iso: string) =>
-  new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(
-    new Date(iso),
-  );

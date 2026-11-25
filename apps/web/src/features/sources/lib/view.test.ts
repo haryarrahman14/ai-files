@@ -1,6 +1,6 @@
 // Pure helpers behind the Sources page: search, status filter, sort, the queue, and sizes.
 import { describe, expect, it } from "vite-plus/test";
-import type { Source } from "./api";
+import type { Source } from "../types";
 import { formatSize, queueOf, viewSources } from "./view";
 
 const src = (over: Partial<Source>): Source => ({

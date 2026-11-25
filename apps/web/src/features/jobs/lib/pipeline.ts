@@ -1,5 +1,5 @@
 // Pure helpers behind the job monitor: where an attempt is in the pipeline, and how long things took.
-import type { Attempt } from "./api";
+import type { Attempt } from "../types";
 
 export const STAGES = [
   { key: "extract", label: "Extract" },
