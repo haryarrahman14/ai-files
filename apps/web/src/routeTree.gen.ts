@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SourcesRouteImport } from './routes/sources'
 import { Route as ChatRoomIdRouteImport } from './routes/chat.$roomId'
+import { Route as SourcesQueueRouteImport } from './routes/sources_.queue'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -28,35 +29,44 @@ const ChatRoomIdRoute = ChatRoomIdRouteImport.update({
   path: '/chat/$roomId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SourcesQueueRoute = SourcesQueueRouteImport.update({
+  id: '/sources_/queue',
+  path: '/sources/queue',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/sources': typeof SourcesRoute
   '/chat/$roomId': typeof ChatRoomIdRoute
+  '/sources/queue': typeof SourcesQueueRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/sources': typeof SourcesRoute
   '/chat/$roomId': typeof ChatRoomIdRoute
+  '/sources/queue': typeof SourcesQueueRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/sources': typeof SourcesRoute
   '/chat/$roomId': typeof ChatRoomIdRoute
+  '/sources_/queue': typeof SourcesQueueRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/sources' | '/chat/$roomId'
+  fullPaths: '/' | '/sources' | '/chat/$roomId' | '/sources/queue'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/sources' | '/chat/$roomId'
-  id: '__root__' | '/' | '/sources' | '/chat/$roomId'
+  to: '/' | '/sources' | '/chat/$roomId' | '/sources/queue'
+  id: '__root__' | '/' | '/sources' | '/chat/$roomId' | '/sources_/queue'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SourcesRoute: typeof SourcesRoute
   ChatRoomIdRoute: typeof ChatRoomIdRoute
+  SourcesQueueRoute: typeof SourcesQueueRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -82,6 +92,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChatRoomIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sources_/queue': {
+      id: '/sources_/queue'
+      path: '/sources/queue'
+      fullPath: '/sources/queue'
+      preLoaderRoute: typeof SourcesQueueRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -89,6 +106,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SourcesRoute: SourcesRoute,
   ChatRoomIdRoute: ChatRoomIdRoute,
+  SourcesQueueRoute: SourcesQueueRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

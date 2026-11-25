@@ -6,11 +6,12 @@ import uuid
 from collections import Counter
 from collections.abc import AsyncIterator
 from datetime import datetime
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, ConfigDict, field_validator
-from sqlalchemy import func, select, update
+from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.features.chat.models import Message, Room
@@ -63,6 +64,10 @@ class Ask(BaseModel):
         return v
 
 
+class Rename(BaseModel):
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=TITLE_CHARS)]
+
+
 # ponytail: per-process counters, and behind a proxy every client shares its IP; move to Redis (and trust
 # X-Forwarded-For from the proxy only) when there is more than one instance
 _window = [0, Counter()]
@@ -111,6 +116,23 @@ async def list_rooms(session: AsyncSession = Depends(get_session)):
     )
     query = select(Room.id, Room.title, preview.label("preview"), Room.updated_at).order_by(Room.updated_at.desc())
     return (await session.execute(query)).all()
+
+
+@router.patch("/{room_id}", response_model=RoomOut)
+async def rename_room(room_id: uuid.UUID, body: Rename, session: AsyncSession = Depends(get_session)):
+    room = await get_room(room_id, session)
+    room.title = body.title  # a set title is kept when the first question arrives
+    await session.commit()
+    preview = select(func.left(Message.content, PREVIEW_CHARS)).where(Message.room_id == room_id)
+    preview = await session.scalar(preview.order_by(Message.created_at.desc()).limit(1))
+    return {"id": room.id, "title": room.title, "preview": preview, "updated_at": room.updated_at}
+
+
+@router.delete("/{room_id}", status_code=204, response_class=Response)
+async def delete_room(room_id: uuid.UUID, session: AsyncSession = Depends(get_session)) -> None:
+    if await session.scalar(delete(Room).where(Room.id == room_id).returning(Room.id)) is None:
+        raise HTTPException(404, "Room not found.")
+    await session.commit()  # its messages go with it (ON DELETE CASCADE)
 
 
 @router.get("/{room_id}/messages", response_model=list[MessageOut])

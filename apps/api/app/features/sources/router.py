@@ -1,12 +1,14 @@
-"""Sources: upload, list, reindex, delete. Stored files are never served back."""
+"""Sources: upload, list, detail, chunks, the original file, reindex, delete."""
 
 import asyncio
 import hashlib
 import re
 import uuid
 from datetime import datetime
+from urllib.parse import quote
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, UploadFile
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
@@ -14,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.features.sources.models import Chunk, Source
 from app.features.sources.service import run_pending, store
-from app.features.sources.validation import RejectedFile, sniff
+from app.features.sources.validation import IMAGE_FORMATS, RejectedFile, sniff
 from app.platform.config import settings
 from app.platform.db import get_session
 from app.platform.llm import get_llm
@@ -33,7 +35,28 @@ class SourceOut(BaseModel):
     chunks: int
     quarantined: int
     error: str | None
+    attempts: int
     created_at: datetime
+
+
+class ChunkOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    page: int | None
+    text: str
+
+
+OFFICE_TYPES = {
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+}
+# the file opens in a sandbox: no scripts, no requests, so a crafted PDF or image cannot act as the app
+FILE_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; "
+    "plugin-types application/pdf",
+}
 
 
 def display_name(raw: str | None) -> str:
@@ -71,6 +94,43 @@ async def upload(
 @router.get("", response_model=list[SourceOut])
 async def list_sources(session: AsyncSession = Depends(get_session)):
     return (await session.scalars(select(Source).order_by(Source.created_at.desc()))).all()
+
+
+async def get_source(source_id: uuid.UUID, session: AsyncSession) -> Source:
+    source = await session.get(Source, source_id)
+    if source is None:
+        raise HTTPException(404, "Source not found.")
+    return source
+
+
+@router.get("/{source_id}", response_model=SourceOut)
+async def source_detail(source_id: uuid.UUID, session: AsyncSession = Depends(get_session)) -> Source:
+    return await get_source(source_id, session)
+
+
+@router.get("/{source_id}/chunks", response_model=list[ChunkOut])
+async def list_chunks(source_id: uuid.UUID, session: AsyncSession = Depends(get_session)):
+    await get_source(source_id, session)
+    return (await session.scalars(select(Chunk).where(Chunk.source_id == source_id).order_by(Chunk.id))).all()
+
+
+@router.get("/{source_id}/file")
+async def source_file(source_id: uuid.UUID, download: bool = False, session: AsyncSession = Depends(get_session)):
+    """The stored original, never a path from the request. Word and Excel always download."""
+    source = await get_source(source_id, session)
+    path = settings.upload_dir / source.stored_as
+    if not path.is_file():
+        raise HTTPException(404, "The stored file is missing.")
+    ext = source.name[source.name.rfind(".") :].lower()  # the upload gate checked it against KINDS
+    if source.kind == "image":  # stored re-encoded in the format its extension names
+        media_type = f"image/{IMAGE_FORMATS[ext].lower()}"
+    else:
+        media_type = OFFICE_TYPES.get(source.kind, "application/pdf")
+    # RFC 6266: a plain-ASCII name as is, anything else only in filename*, which cannot break out of the header
+    fallback = source.name if re.fullmatch(r"[\w .()-]+", source.name, re.ASCII) else f"file{ext}"
+    kind = "inline" if source.kind in ("pdf", "image") and not download else "attachment"
+    disposition = f"{kind}; filename=\"{fallback}\"; filename*=UTF-8''{quote(source.name, safe='')}"
+    return FileResponse(path, media_type=media_type, headers={**FILE_HEADERS, "Content-Disposition": disposition})
 
 
 @router.post("/{source_id}/reindex", status_code=202, response_model=SourceOut)

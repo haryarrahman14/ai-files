@@ -1,8 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { ArrowUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { HttpError } from "../../api";
-import { listSources } from "../sources/api";
+import { useSources } from "../sources/api";
 import { type ChatMessage, type Citation, listMessages, postMessage } from "./api";
 import { Message } from "./message";
 import { RoomChips, useRooms } from "./rooms";
@@ -30,7 +31,9 @@ export function Thread({ roomId }: { roomId: string }) {
     staleTime: Infinity,
   });
   const room = useRooms().data?.find((r) => r.id === roomId);
-  const sources = useQuery({ queryKey: ["sources"], queryFn: listSources }).data;
+  const sources = useSources().data;
+  const navigate = useNavigate();
+  const cite = (id: string) => navigate({ to: "/sources", search: { open: id } });
   const indexed = sources?.filter((s) => s.status === "indexed").length;
   const [busy, setBusy] = useState(false);
   const list = useRef<HTMLDivElement>(null);
@@ -97,7 +100,7 @@ export function Thread({ roomId }: { roomId: string }) {
               <i />
             </div>
           ) : (
-            <Message key={m.id} {...m} />
+            <Message key={m.id} {...m} onCite={cite} />
           ),
         )}
       </div>

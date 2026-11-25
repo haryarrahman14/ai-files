@@ -1,8 +1,21 @@
 import { Link, useParams, useRouterState } from "@tanstack/react-router";
-import { FolderOpen, MessagesSquare, Moon, PanelLeft, Search, Sun } from "lucide-react";
+import {
+  FolderOpen,
+  ListOrdered,
+  MessagesSquare,
+  Moon,
+  PanelLeft,
+  Search,
+  Sun,
+} from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useRooms } from "../chat/rooms";
+import { useSources } from "../sources/api";
+import { queueOf } from "../sources/view";
+import { ConfirmHost } from "./dialog";
+import { Palette } from "./search";
 import { toggleTheme } from "./theme";
+import { Toasts } from "./toast";
 
 // The faint grid with its moving highlight is CSS only: .app::before and .app::after in styles.css.
 // Flip the theme in one step. Colour transitions are off while the new colours are applied: with them on, every
@@ -18,10 +31,28 @@ function switchTheme() {
 export function Shell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(true);
   const page = useRouterState({
-    select: (s) => (s.location.pathname.startsWith("/sources") ? "sources" : "chat"),
+    select: ({ location: { pathname: p } }) =>
+      p.startsWith("/sources/queue") ? "queue" : p.startsWith("/sources") ? "sources" : "chat",
   });
   const { roomId } = useParams({ strict: false });
   const title = useRooms().data?.find((r) => r.id === roomId)?.title;
+  const waiting = queueOf(useSources().data ?? []).length;
+  const [searching, setSearching] = useState(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        setSearching(true);
+      }
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, []);
+  const badge = waiting > 0 && (
+    <span className="badge" aria-label={`${waiting} di antrean`}>
+      {waiting}
+    </span>
+  );
 
   return (
     <div className="app" data-page={page} data-side={open ? "open" : "closed"}>
@@ -41,6 +72,11 @@ export function Shell({ children }: { children: ReactNode }) {
         <Link to="/sources" className="nav" data-go="sources">
           <FolderOpen className="i" />
           <span className="lbl">Sources</span>
+        </Link>
+        <Link to="/sources/queue" className="nav" data-go="queue">
+          <ListOrdered className="i" />
+          <span className="lbl">Antrean</span>
+          {badge}
         </Link>
         <div className="status">
           <i className="dot" />
@@ -68,15 +104,21 @@ export function Shell({ children }: { children: ReactNode }) {
               <>
                 Chat / <b>{title}</b>
               </>
+            ) : page === "queue" ? (
+              <>
+                Sources / <b>Antrean</b>
+              </>
             ) : (
               <b>Sources</b>
             )}
           </span>
-          {/* ponytail: search is visual only, no handler or ⌘K binding yet; wire it to rooms + sources once the API has a search endpoint */}
-          <div className="search">
+          <button className="search" onClick={() => setSearching(true)}>
             <Search className="i" />
             Cari room atau dokumen<kbd>⌘K</kbd>
-          </div>
+          </button>
+          <button className="ib tsearch" aria-label="Cari" onClick={() => setSearching(true)}>
+            <Search className="i" />
+          </button>
           <button className="ib" aria-label="Ganti mode terang atau gelap" onClick={switchTheme}>
             <Moon className="i i-moon" />
             <Sun className="i i-sun" />
@@ -87,9 +129,16 @@ export function Shell({ children }: { children: ReactNode }) {
           <Link to="/sources" className="tnav" data-go="sources" aria-label="Sources">
             <FolderOpen className="i" />
           </Link>
+          <Link to="/sources/queue" className="tnav" data-go="queue" aria-label="Antrean">
+            <ListOrdered className="i" />
+            {badge}
+          </Link>
         </div>
         <main>{children}</main>
       </div>
+      {searching && <Palette onClose={() => setSearching(false)} />}
+      <ConfirmHost />
+      <Toasts />
     </div>
   );
 }

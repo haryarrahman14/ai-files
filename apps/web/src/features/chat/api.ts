@@ -17,6 +17,13 @@ type RoomOut = Omit<Room, "title"> & { title: string | null };
 const titled = (r: RoomOut): Room => ({ ...r, title: r.title ?? "Room baru" });
 export const listRooms = () => request<RoomOut[]>("/rooms").then((rooms) => rooms.map(titled));
 export const createRoom = () => request<RoomOut>("/rooms", { method: "POST" }).then(titled);
+export const renameRoom = (id: string, title: string) =>
+  request<RoomOut>(room(id), {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ title }),
+  }).then(titled);
+export const deleteRoom = (id: string) => request<void>(room(id), { method: "DELETE" });
 export const listMessages = (id: string) => request<ChatMessage[]>(`${room(id)}/messages`);
 export const postMessage = (id: string, content: string) =>
   fetch(`${API}${room(id)}/messages`, {

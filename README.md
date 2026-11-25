@@ -18,7 +18,7 @@ flowchart LR
 | Documents | PDF, Word (.docx), Excel (.xlsx), PNG / JPEG / WebP (read with OCR), up to 20 MB |
 | Answers | Streamed, with the source documents shown under each answer |
 | Outside the documents | A fixed "not found" reply; the model is not called |
-| Tests | 113 backend, 15 frontend, 13 red-team cases against the real model |
+| Tests | 124 backend, 15 frontend, 13 red-team cases against the real model |
 
 ## Run it
 
@@ -178,10 +178,15 @@ Angle brackets in document text, file names, history and the question are replac
 | `GET` | `/health` | Liveness |
 | `POST` | `/sources` | Upload one file (multipart field `file`) |
 | `GET` | `/sources` | List sources with status, chunk and quarantine counts |
+| `GET` | `/sources/{id}` | One source |
+| `GET` | `/sources/{id}/chunks` | Its extracted chunks, in order |
+| `GET` | `/sources/{id}/file` | The stored original: PDF and images inline in a sandbox, Word and Excel (or `?download=1`) as a download |
 | `POST` | `/sources/{id}/reindex` | Delete its chunks and index the stored file again (202) |
 | `DELETE` | `/sources/{id}` | Remove the source, its chunks and its file |
 | `POST` | `/rooms` | New room |
 | `GET` | `/rooms` | Rooms, most recent activity first, with a preview |
+| `PATCH` | `/rooms/{id}` | Rename (`{title}`, 1–60 characters) |
+| `DELETE` | `/rooms/{id}` | Remove the room and its messages |
 | `GET` | `/rooms/{id}/messages` | Messages of a room with their citations |
 | `POST` | `/rooms/{id}/messages` | Ask; the answer streams back |
 
@@ -234,7 +239,7 @@ erDiagram
 
 | Threat | What stops it |
 |---|---|
-| Hostile file | Content validation, size caps, parser in a killable child process, no macro or formula ever runs, stored files are never served back |
+| Hostile file | Content validation, size caps, parser in a killable child process, no macro or formula ever runs, stored files are served back only with `nosniff` and a sandbox CSP (Word and Excel as downloads) |
 | Instruction typed by the user | Fixed system prompt, the model has no tools, off-topic messages never reach the model |
 | Instruction planted in a document | Upload guard on a separate model, delimited documents block, links stripped |
 | Fake citations | Citations are built from retrieval results only |
