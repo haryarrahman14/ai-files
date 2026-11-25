@@ -1,30 +1,38 @@
-import { useId } from "react";
-import { Input } from "@/components/ui/input";
+import type * as React from "react";
+import {
+  Autocomplete,
+  AutocompleteContent,
+  AutocompleteInput,
+  AutocompleteItem,
+} from "@/components/ui/autocomplete";
+import type { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { COLLECTION_CHARS } from "../lib/collections";
 
-type Props = Omit<React.ComponentProps<typeof Input>, "list" | "maxLength"> & {
+type Props = Omit<React.ComponentProps<typeof Input>, "value" | "onChange" | "maxLength"> & {
   collections: string[];
+  value: string;
+  onValueChange: (value: string) => void;
 };
 
-// A collection label: free text, with the labels already in use offered by the browser's own suggestion list.
-export function CollectionInput({ collections, className, ...props }: Props) {
-  const list = useId();
+// A collection label: free text, with the labels already in use suggested under the field while typing.
+export function CollectionInput({ collections, value, onValueChange, className, ...props }: Props) {
   return (
-    <>
-      <Input
-        list={list}
+    <Autocomplete items={collections} value={value} onValueChange={onValueChange} openOnInputClick>
+      <AutocompleteInput
         maxLength={COLLECTION_CHARS}
         autoComplete="off"
         placeholder="No collection"
         className={cn("py-1.5 text-[13.5px]", className)}
         {...props}
       />
-      <datalist id={list}>
-        {collections.map((c) => (
-          <option key={c} value={c} />
-        ))}
-      </datalist>
-    </>
+      <AutocompleteContent>
+        {(collection: string) => (
+          <AutocompleteItem key={collection} value={collection}>
+            {collection}
+          </AutocompleteItem>
+        )}
+      </AutocompleteContent>
+    </Autocomplete>
   );
 }

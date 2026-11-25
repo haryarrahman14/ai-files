@@ -51,7 +51,7 @@ export function UploadDropZone({
           collections={collections}
           className="w-48"
           value={collection}
-          onChange={(e) => setCollection(e.target.value)}
+          onValueChange={setCollection}
         />
       </div>
       <input

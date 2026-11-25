@@ -32,9 +32,9 @@ export function CollectionField({ source }: { source: Source }) {
     <CollectionInput
       aria-label="Collection"
       collections={collections}
-      className="w-full max-w-40 text-right"
+      className="w-full px-2.5 text-right"
       value={value}
-      onChange={(e) => setValue(e.target.value)}
+      onValueChange={setValue}
       onBlur={commit}
       onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
     />
