@@ -1,7 +1,7 @@
 """Structure-aware chunking: split between paragraphs and table rows, and carry the heading and the table header
 into every chunk, so a chunk still says what it is about."""
 
-from app.features.sources.chunking import chunk
+from app.features.sources.ingest.chunking import chunk
 
 PARAGRAPHS = [
     " ".join(f"Paragraf {n} kalimat {i} menjelaskan kebijakan toko kami." for i in range(1, 8)) for n in range(1, 5)

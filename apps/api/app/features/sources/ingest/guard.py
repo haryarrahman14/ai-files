@@ -1,6 +1,6 @@
 """The upload guard: one yes/no question per chunk, asked before the chunk is stored."""
 
-from app.features.chat.prompt import NEUTRAL
+from app.platform.untrusted import NEUTRAL
 
 GUARD_PROMPT = (
     "Kamu adalah pengklasifikasi teks. Pesan pengguna berisi satu blok <text> dari dokumen yang diunggah. "

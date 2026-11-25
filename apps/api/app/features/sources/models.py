@@ -1,11 +1,14 @@
+"""Uploaded files and their chunks. A source is also the indexing job: see app.features.jobs."""
+
 import uuid
 from datetime import datetime
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import Computed, DateTime, ForeignKey, Index, Integer, Text, func
-from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR, UUID
+from sqlalchemy.dialects.postgresql import TSVECTOR, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.features.jobs.models import IndexAttempt
 from app.platform.db import Base
 
 EMBED_DIM = 1024  # bge-m3
@@ -30,7 +33,7 @@ class Source(Base):
     claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # when a worker took it
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     # newest first; deleted with the source by the database (ON DELETE CASCADE)
-    history: Mapped[list["IndexAttempt"]] = relationship(order_by="IndexAttempt.number.desc()", viewonly=True)
+    history: Mapped[list[IndexAttempt]] = relationship(order_by="IndexAttempt.number.desc()", viewonly=True)
 
 
 class Chunk(Base):
@@ -68,21 +71,3 @@ class QuarantinedChunk(Base):
     position: Mapped[int] = mapped_column(Integer)  # the chunker's index, to merge with stored chunks in order
     page: Mapped[int | None] = mapped_column(Integer)
     text: Mapped[str] = mapped_column(Text)
-
-
-class IndexAttempt(Base):
-    """One indexing try of a source, for the job monitor: the stage it reached, how long each stage took, the end."""
-
-    __tablename__ = "index_attempts"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    source_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("sources.id", ondelete="CASCADE"), index=True
-    )
-    number: Mapped[int] = mapped_column(Integer)  # 1 for the first try since the upload or the last reindex
-    stage: Mapped[str] = mapped_column(Text)  # extract | chunk | guard | embed | save | done
-    outcome: Mapped[str] = mapped_column(Text, server_default="running")  # running | succeeded | retrying | failed
-    error: Mapped[str | None] = mapped_column(Text)
-    timings: Mapped[dict[str, int]] = mapped_column(JSONB, server_default="{}")  # stage -> ms, stages it reached
-    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

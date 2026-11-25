@@ -1,20 +1,27 @@
-"""The FastAPI app: the indexing sweep, CORS for the web app only, then the feature routers. Tables: `make migrate`."""
+"""The FastAPI app: the indexing sweep, CORS for the web app only, the same-site write check, then the feature
+routers. Tables: `make migrate`.
+
+Layout: app/platform holds what every feature shares (config, db, llm client, security, rate limit);
+app/features/<feature> holds router.py (HTTP), schemas.py (request/response models), models.py (tables) and
+service.py (the work). sources/ingest is the per-file pipeline; jobs owns the indexing queue and its worker.
+"""
 
 import asyncio
 import logging
 from contextlib import asynccontextmanager, suppress
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.features.chat.router import router as chat_router
 from app.features.health.router import router as health_router
-from app.features.sources.jobs import router as jobs_router
+from app.features.jobs.router import router as jobs_router
+from app.features.jobs.worker import run_pending
 from app.features.sources.router import router as sources_router
-from app.features.sources.service import run_pending
 from app.platform.config import settings
 from app.platform.db import engine
 from app.platform.llm import get_llm
+from app.platform.security import same_site_writes
 
 log = logging.getLogger("app")
 SWEEP_EVERY = 30  # seconds
@@ -40,15 +47,6 @@ async def lifespan(app: FastAPI):
     with suppress(asyncio.CancelledError):
         await task
     await engine.dispose()
-
-
-def same_site_writes(request: Request) -> None:
-    """A page on any other site can send a form POST here without a CORS preflight (an upload is one), which would
-    let it plant documents in the knowledge base. Browsers always send Origin on such requests, so refuse a
-    write whose Origin is not the web app. Requests without Origin (curl, tests) are not from a browser page."""
-    origin = request.headers.get("origin")
-    if request.method not in ("GET", "HEAD", "OPTIONS") and origin and origin != settings.web_origin:
-        raise HTTPException(403, "Cross-site request refused.")
 
 
 app = FastAPI(title="AI Files", lifespan=lifespan, dependencies=[Depends(same_site_writes)])

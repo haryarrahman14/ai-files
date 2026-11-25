@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from openai import AsyncOpenAI
 
 from app.features.chat.prompt import SYSTEM_PROMPT, build_messages
-from app.features.sources.guard import guard_messages
+from app.features.sources.ingest.guard import guard_messages
 from app.platform.config import settings
 
 REFUND = (

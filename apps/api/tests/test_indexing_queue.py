@@ -16,9 +16,10 @@ from openai import APIConnectionError
 from sqlalchemy import func, inspect, select, text
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from app.features.jobs.worker import MAX_ATTEMPTS, run_pending
+from app.features.sources.ingest.validation import sniff
 from app.features.sources.models import Chunk, Source
-from app.features.sources.service import MAX_ATTEMPTS, run_pending, store
-from app.features.sources.validation import sniff
+from app.features.sources.service import store
 from app.platform.config import settings
 from app.platform.db import Base, Session
 

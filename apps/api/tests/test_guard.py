@@ -6,7 +6,7 @@ The HTTP tests need Postgres (`make db`).
 import pytest
 
 from app.features.chat.prompt import build_messages
-from app.features.sources.guard import GUARD_PROMPT, guard_messages, is_instruction
+from app.features.sources.ingest.guard import GUARD_PROMPT, guard_messages, is_instruction
 
 from support import ask, docx_bytes, new_room, upload
 

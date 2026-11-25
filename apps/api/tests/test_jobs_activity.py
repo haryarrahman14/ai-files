@@ -2,7 +2,7 @@
 
 from test_indexing_queue import queued
 
-from app.features.sources.service import run_pending
+from app.features.jobs.worker import run_pending
 
 from support import docx_bytes, upload, zip_bytes
 
