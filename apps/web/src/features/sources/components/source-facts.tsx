@@ -25,7 +25,7 @@ export function SourceFacts({ source: s }: { source: Source }) {
           key={k}
           className="flex items-center justify-between gap-3 border-t px-3.5 py-2 text-[13.5px] first:border-t-0"
         >
-          <dt className="text-muted-foreground">{k}</dt>
+          <dt className="shrink-0 text-muted-foreground">{k}</dt>
           <dd className="min-w-0 text-right tabular-nums">{v}</dd>
         </div>
       ))}
