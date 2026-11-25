@@ -95,10 +95,6 @@ export function Shell({ children }: { children: ReactNode }) {
             {badge}
           </Link>
         </div>
-        <div className="status">
-          <i className="dot" />
-          <span className="lbl">Model online</span>
-        </div>
       </aside>
 
       <div className="col">
