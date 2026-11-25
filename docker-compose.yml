@@ -15,7 +15,7 @@ services:
       interval: 2s
       retries: 20
 
-  # Langfuse (tracing, scores, datasets), self-hosted: `make langfuse`, then http://127.0.0.1:3200.
+  # Langfuse (tracing, scores, datasets), self-hosted: `make langfuse`, then http://127.0.0.1:3100.
   # Only started with the `langfuse` profile, so `make db` stays one container. Trimmed from Langfuse's own
   # docker-compose.yml. Secrets and the headless-init project keys come from the git-ignored .env next to this file
   # (see .env.example). Only the UI is published, on 127.0.0.1; the API sends its traces there too.
@@ -28,10 +28,10 @@ services:
       langfuse-clickhouse: { condition: service_healthy }
       langfuse-redis: { condition: service_healthy }
       langfuse-minio: { condition: service_healthy }
-    ports: ["127.0.0.1:3200:3000"]
+    ports: ["127.0.0.1:3100:3000"]
     environment:
       <<: &langfuse-env
-        NEXTAUTH_URL: http://localhost:3200
+        NEXTAUTH_URL: http://localhost:3100
         DATABASE_URL: postgresql://postgres:${LANGFUSE_POSTGRES_PASSWORD:-}@langfuse-postgres:5432/postgres
         SALT: ${LANGFUSE_SALT:-}
         ENCRYPTION_KEY: ${LANGFUSE_ENCRYPTION_KEY:-}

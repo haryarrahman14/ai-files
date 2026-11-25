@@ -11,7 +11,7 @@ flowchart LR
     A -->|"chat · guard · rewrite<br/>(LangChain)"| C["Chat model server<br/>OpenAI-compatible"]
     A -->|"embeddings<br/>(LangChain)"| E["Embedding server<br/>bge-m3"]
     A -.->|"one process per file"| P["Parser<br/>pypdf · python-docx · openpyxl · RapidOCR"]
-    A -.->|"traces · scores<br/>(optional)"| L["Langfuse<br/>self-hosted · :3200"]
+    A -.->|"traces · scores<br/>(optional)"| L["Langfuse<br/>self-hosted · :3100"]
 ```
 
 The question-answering side is built on **LangChain** (the model clients and the retriever interface) and
@@ -29,7 +29,7 @@ validation, parsing, chunking, the guard's logic and the indexing queue stay our
 
 ```bash
 make db       # Postgres with pgvector on 127.0.0.1:5434
-make langfuse # optional: Langfuse on 127.0.0.1:3200 for tracing (copy .env.example to .env first)
+make langfuse # optional: Langfuse on 127.0.0.1:3100 for tracing (copy .env.example to .env first)
 make migrate  # create or update the tables (Alembic)
 make api     # API on 127.0.0.1:8000 (copy apps/api/.env.example to apps/api/.env first)
 make web     # web app on localhost:3007 (Node 24: run `nvm use` in apps/web)
@@ -49,7 +49,7 @@ The defaults in `.env.example` run everything locally with Ollama (`ollama pull 
 | Parser | A child process per file, started by the API | — | Nothing; killed after 120 s |
 | Chat model | Any OpenAI-compatible server (`LLM_BASE_URL`) | — | — |
 | Embedding model | Same server, or its own (`EMBED_BASE_URL`) | — | — |
-| Langfuse (optional) | `docker compose --profile langfuse` (web, worker, Postgres, ClickHouse, Redis, MinIO) | 3200 | Traces, scores, datasets |
+| Langfuse (optional) | `docker compose --profile langfuse` (web, worker, Postgres, ClickHouse, Redis, MinIO) | 3100 | Traces, scores, datasets |
 
 Tables are created and changed by Alembic migrations in `apps/api/migrations` (`make migrate`); the API never creates them itself.
 
@@ -320,7 +320,7 @@ Everything is an environment variable read from `apps/api/.env`; `.env.example` 
 | `MAX_UPLOAD_BYTES`, `MAX_UNZIPPED_BYTES`, `MAX_IMAGE_PIXELS` | 20 MB, 200 MB, 50 MP | Upload limits |
 | `MAX_MESSAGE_CHARS`, `CHAT_RATE_PER_MIN` | 2000, 20 | Chat limits |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | empty (tracing off) | The Langfuse project's keys; tracing runs only when both are set |
-| `LANGFUSE_BASE_URL` | `http://127.0.0.1:3200` | Where Langfuse runs |
+| `LANGFUSE_BASE_URL` | `http://127.0.0.1:3100` | Where Langfuse runs |
 
 The Langfuse containers read their own secrets from `.env` in the repo root (`.env.example` lists them; generate each with `openssl rand -hex 32`).
 
@@ -330,7 +330,7 @@ Langfuse runs on this machine under a compose profile, so `make db` stays one co
 
 ```bash
 cp .env.example .env   # then replace every change-me (openssl rand -hex 32)
-make langfuse          # web, worker, Postgres, ClickHouse, Redis, MinIO; UI on http://127.0.0.1:3200
+make langfuse          # web, worker, Postgres, ClickHouse, Redis, MinIO; UI on http://127.0.0.1:3100
 ```
 
 On first start Langfuse creates the organization, the project "AI Files", its two API keys and one login from `LANGFUSE_INIT_*` in `.env` (headless init). Put the same two keys in `apps/api/.env` as `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` and restart the API. Only the UI port is published, on 127.0.0.1. On Langfuse v4 the old `GET /api/public/traces` endpoint is gone; read traces in the UI or through `/api/public/v2/observations`.

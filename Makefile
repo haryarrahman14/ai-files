@@ -3,7 +3,7 @@
 db:  ## Postgres with pgvector on 127.0.0.1:5434
 	docker compose up -d --wait
 
-langfuse:  ## self-hosted Langfuse on http://127.0.0.1:3200 (copy .env.example to .env first)
+langfuse:  ## self-hosted Langfuse on http://127.0.0.1:3100 (copy .env.example to .env first)
 	docker compose --profile langfuse up -d --wait
 
 migrate:  ## create or update the tables (reads apps/api/.env)
