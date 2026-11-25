@@ -34,7 +34,8 @@ export function Thread({ roomId }: { roomId: string }) {
   const room = useRooms().data?.find((r) => r.id === roomId);
   const sources = useSources().data;
   const navigate = useNavigate();
-  const cite = (id: string) => navigate({ to: "/sources", search: { open: id } });
+  const cite = (id: string) =>
+    navigate({ to: "/chat/$roomId", params: { roomId }, search: { open: id } });
   const indexed = sources?.filter((s) => s.status === "indexed").length;
   const [busy, setBusy] = useState(false);
   const list = useRef<HTMLDivElement>(null);
