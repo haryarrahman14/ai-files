@@ -7,6 +7,7 @@ const source = (over: Partial<Source>): Source => ({
   id: "s1",
   name: "FAQ.pdf",
   kind: "pdf",
+  collection: null,
   size: 1000,
   status: "indexed",
   chunks: 3,

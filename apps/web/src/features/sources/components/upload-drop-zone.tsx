@@ -2,13 +2,24 @@ import { Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { cleanCollection } from "../lib/collections";
+import { CollectionInput } from "./collection-input";
 
 const ACCEPT = ".pdf,.docx,.xlsx,.png,.jpg,.jpeg,.webp";
 
-// The upload target: a white panel with a dashed hairline. Drop files on it or pick them.
-export function UploadDropZone({ onFiles }: { onFiles: (files: File[]) => void }) {
+// The upload target: a white panel with a dashed hairline. Drop files on it or pick them; the collection typed
+// under the button is given to every file of the drop.
+export function UploadDropZone({
+  collections,
+  onFiles,
+}: {
+  collections: string[];
+  onFiles: (files: File[], collection: string | null) => void;
+}) {
   const [over, setOver] = useState(false);
+  const [collection, setCollection] = useState("");
   const picker = useRef<HTMLInputElement>(null);
+  const drop = (files: File[]) => onFiles(files, cleanCollection(collection));
   return (
     <div
       data-over={over || undefined}
@@ -24,7 +35,7 @@ export function UploadDropZone({ onFiles }: { onFiles: (files: File[]) => void }
       onDrop={(e) => {
         e.preventDefault();
         setOver(false);
-        onFiles([...e.dataTransfer.files]);
+        drop([...e.dataTransfer.files]);
       }}
     >
       <Upload className="icon mx-auto mb-1.5 size-6 text-muted-foreground" />
@@ -32,10 +43,17 @@ export function UploadDropZone({ onFiles }: { onFiles: (files: File[]) => void }
       <span className="text-[13px] text-muted-foreground">
         PDF, Word, Excel or images · up to 20 MB each
       </span>
-      <br />
-      <Button className="mt-4" onClick={() => picker.current?.click()}>
-        Choose files
-      </Button>
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+        <Button onClick={() => picker.current?.click()}>Choose files</Button>
+        <CollectionInput
+          aria-label="Collection for new uploads"
+          placeholder="Collection (optional)"
+          collections={collections}
+          className="w-48"
+          value={collection}
+          onChange={(e) => setCollection(e.target.value)}
+        />
+      </div>
       <input
         ref={picker}
         type="file"
@@ -45,7 +63,7 @@ export function UploadDropZone({ onFiles }: { onFiles: (files: File[]) => void }
         onChange={(e) => {
           const files = [...(e.currentTarget.files ?? [])];
           e.currentTarget.value = "";
-          onFiles(files);
+          drop(files);
         }}
       />
     </div>

@@ -50,3 +50,27 @@ it("marks whose message it is", () => {
   const bot = render(<Message role="assistant" content="Halo juga" citations={[]} />);
   expect((bot.container.firstElementChild as HTMLElement).dataset.role).toBe("assistant");
 });
+
+it("lets a reader rate an answer, and shows the rating it has", () => {
+  const rated: string[] = [];
+  const { getByRole } = render(
+    <Message
+      role="assistant"
+      content="Refund diproses 7 hari kerja."
+      citations={[]}
+      feedback="up"
+      onRate={(value) => rated.push(value)}
+    />,
+  );
+  const up = getByRole("button", { name: "Good answer" });
+  const down = getByRole("button", { name: "Bad answer" });
+  expect(up.getAttribute("aria-pressed")).toBe("true");
+  expect(down.getAttribute("aria-pressed")).toBe("false");
+  down.click();
+  expect(rated).toEqual(["down"]);
+});
+
+it("offers no rating without a way to send it", () => {
+  const { queryByRole } = render(<Message role="assistant" content="Halo juga" citations={[]} />);
+  expect(queryByRole("button", { name: "Good answer" })).toBeNull();
+});

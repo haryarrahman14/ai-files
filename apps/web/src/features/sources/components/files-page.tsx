@@ -9,6 +9,7 @@ import { useLayoutPreference } from "../hooks/use-layout-preference";
 import { useSourceActions } from "../hooks/use-source-actions";
 import { useUploads } from "../hooks/use-uploads";
 import type { DetailTab } from "../lib/search-params";
+import { collectionsOf } from "../lib/collections";
 import { statusOf } from "../lib/status";
 import { type Sort, type Status, viewSources } from "../lib/view";
 import { FileGrid } from "./file-grid";
@@ -49,7 +50,7 @@ export function FilesPage({
         <PageHeader title="Files">
           {indexed.length} indexed · {count(chunks, "chunk")}
         </PageHeader>
-        <UploadDropZone onFiles={uploads.add} />
+        <UploadDropZone collections={collectionsOf(all)} onFiles={uploads.add} />
         {all.length > 0 && (
           <FilesToolbar
             query={query}

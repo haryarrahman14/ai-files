@@ -38,7 +38,7 @@ def store(data: bytes, kind: str) -> str:
     return name
 
 
-async def add_source(session: AsyncSession, data: bytes, filename: str | None) -> Source:
+async def add_source(session: AsyncSession, data: bytes, filename: str | None, collection: str | None = None) -> Source:
     """Check the bytes, store them and insert the source, which is also its indexing job (status "indexing")."""
     name = display_name(filename)
     try:
@@ -46,7 +46,14 @@ async def add_source(session: AsyncSession, data: bytes, filename: str | None) -
     except RejectedFile as e:
         raise HTTPException(422, str(e)) from None
     stored_as = await asyncio.to_thread(store, data, kind)
-    source = Source(name=name, kind=kind, size=len(data), sha256=hashlib.sha256(data).hexdigest(), stored_as=stored_as)
+    source = Source(
+        name=name,
+        kind=kind,
+        collection=collection,
+        size=len(data),
+        sha256=hashlib.sha256(data).hexdigest(),
+        stored_as=stored_as,
+    )
     session.add(source)
     try:
         await session.commit()
@@ -65,6 +72,13 @@ async def get_source(session: AsyncSession, source_id: uuid.UUID) -> Source:
     source = await session.get(Source, source_id)
     if source is None:
         raise HTTPException(404, "Source not found.")
+    return source
+
+
+async def set_collection(session: AsyncSession, source_id: uuid.UUID, collection: str | None) -> Source:
+    source = await get_source(session, source_id)
+    source.collection = collection
+    await session.commit()
     return source
 
 

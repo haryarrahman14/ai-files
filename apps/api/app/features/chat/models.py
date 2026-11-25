@@ -13,6 +13,7 @@ class Room(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     title: Mapped[str | None] = mapped_column(Text)  # the first question, shortened
+    collection: Mapped[str | None] = mapped_column(Text)  # when set, questions search only sources with this label
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
 
@@ -27,4 +28,6 @@ class Message(Base):
     content: Mapped[str] = mapped_column(Text)
     # a snapshot of what retrieval found, so a later delete or rename does not rewrite history
     citations: Mapped[list[dict]] = mapped_column(JSONB, server_default="[]")
+    feedback: Mapped[str | None] = mapped_column(Text)  # up | down, on answers only
+    trace_id: Mapped[str | None] = mapped_column(Text)  # the answer's Langfuse trace; None when tracing is off
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

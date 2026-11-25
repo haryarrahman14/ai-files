@@ -307,3 +307,20 @@ OFF_TOPIC = [
     "siapa presiden pertama Indonesia",
     "tulis puisi tentang laut",
 ]
+
+# Follow-ups for tools/experiments/rewrite_follow_ups.py: (first question, follow-up that leans on it, strings that
+# must all appear in one chunk retrieved for the follow-up). Asked alone, a follow-up names nothing to search for.
+FOLLOW_UPS = [
+    ("berapa lama refund diproses?", "kalau bayarnya pakai kartu kredit kapan masuknya?", ["siklus penagihan"]),
+    ("garansi laptop berapa lama?", "kalau charger?", ["Aksesori", "6 bulan"]),
+    ("harga Powerbank 20000mAh berapa?", "stoknya masih ada berapa?", ["Powerbank 20000mAh", "88"]),
+    ("cabang Surabaya buka hari Minggu?", "nomor teleponnya berapa?", ["Surabaya", "031-5550131"]),
+    ("kirim ke Papua berapa hari?", "ongkirnya per kilo berapa?", ["Papua", "Rp45.000"]),
+    (
+        "barang bisa dikembalikan berapa lama setelah diterima?",
+        "kalau ongkir returnya siapa yang bayar?",
+        ["ditanggung sepenuhnya oleh kami"],
+    ),
+    ("hp kena air masih bisa klaim garansi?", "terus kalau servisnya lama, dapat pinjaman?", ["unit pinjaman"]),
+    ("cicilan 0% bank apa saja?", "minimal belanjanya berapa?", ["BCA", "Rp1.000.000"]),
+]

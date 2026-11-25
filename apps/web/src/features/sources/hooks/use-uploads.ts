@@ -14,7 +14,8 @@ export function useUploads() {
   const [local, setLocal] = useState<LocalFile[]>([]);
   const dismiss = (key: number) => setLocal((rows) => rows.filter((r) => r.key !== key));
 
-  function add(files: File[]) {
+  // collection: the label every file of this drop gets (null for none)
+  function add(files: File[], collection: string | null) {
     for (const file of files) {
       const key = nextKey++;
       const reason = checkFile(file);
@@ -24,7 +25,7 @@ export function useUploads() {
       ]);
       if (reason) continue;
       // every file uploads at once; queue them if people drop dozens at a time
-      upload.mutateAsync(file).then(
+      upload.mutateAsync({ file, collection }).then(
         () => {
           dismiss(key);
           toast.success(`Uploaded · ${file.name}`);

@@ -1,13 +1,21 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { jobKeys } from "@/features/jobs/api/queries";
 import { sourceKeys } from "./queries";
-import { deleteSource, reindexSource, uploadSource } from "./requests";
+import { deleteSource, reindexSource, setSourceCollection, uploadSource } from "./requests";
 
 export function useUploadSource() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: uploadSource,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: sourceKeys.list }),
+  });
+}
+
+export function useSetSourceCollection() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: setSourceCollection,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: sourceKeys.all }),
   });
 }
 

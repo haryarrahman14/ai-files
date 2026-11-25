@@ -36,7 +36,9 @@ export function useSendMessage(roomId: string) {
         if (event === "token") patch({ content: (text += data as string) });
         if (event === "done") {
           finished = true;
-          patch({ citations: (data as { citations: Citation[] }).citations });
+          const done = data as { id: string; citations: Citation[] };
+          // the answer now has its server id (it can be rated); `localKey` keeps the bubble from mounting again
+          patch({ id: done.id, localKey: pending, citations: done.citations });
         }
       }
       if (!finished) cut();

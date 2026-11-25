@@ -1,23 +1,27 @@
 import { FileText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import type { Citation } from "../types";
+import type { Citation, Feedback } from "../types";
 import { CopyButton } from "./copy-button";
+import { FeedbackButtons } from "./feedback-buttons";
 
 type Props = {
   role: "user" | "assistant";
   content: string;
   citations: Citation[];
   tag?: string;
+  feedback?: Feedback | null;
   onCite?: (sourceId: string) => void;
+  onRate?: (value: Feedback) => void; // given for a finished answer only
 };
 
 export const bubble =
   "max-w-[82%] animate-[rise_0.5s_var(--ease-out)_backwards] rounded-[20px] bg-card px-4 py-[11px] shadow-edge max-md:max-w-[90%]";
 
 // A chat bubble. Model output is untrusted: it is only ever a React text node, never HTML or markdown.
-// Below an answer: the documents it came from, each a small button that opens the document, and a copy button.
-export function Message({ role, content, citations, tag, onCite }: Props) {
+// Below an answer: the documents it came from, each a small button that opens the document, a copy button, and
+// thumbs up or down.
+export function Message({ role, content, citations, tag, feedback, onCite, onRate }: Props) {
   const copyable = role === "assistant" && content !== "" && tag !== "Failed";
   return (
     <div
@@ -51,6 +55,7 @@ export function Message({ role, content, citations, tag, onCite }: Props) {
             </button>
           ))}
           {copyable && <CopyButton text={content} />}
+          {copyable && onRate && <FeedbackButtons value={feedback} onRate={onRate} />}
         </div>
       )}
     </div>

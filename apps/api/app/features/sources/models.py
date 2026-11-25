@@ -21,6 +21,7 @@ class Source(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(Text)  # shown to people only, never used as a path
+    collection: Mapped[str | None] = mapped_column(Text)  # optional label; a room can search only one
     kind: Mapped[str] = mapped_column(Text)
     size: Mapped[int] = mapped_column(Integer)
     sha256: Mapped[str] = mapped_column(Text, unique=True)
