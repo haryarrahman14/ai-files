@@ -1,11 +1,11 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { HeadContent, Outlet, Scripts, createRootRoute } from "@tanstack/react-router";
-import { useState } from "react";
-import { Shell } from "../features/shell/shell";
-import { initTheme } from "../features/shell/theme";
-import css from "../styles.css?url";
+import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { HeadContent, Outlet, Scripts, createRootRouteWithContext } from "@tanstack/react-router";
+import { AppShell } from "@/components/layout/app-shell";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { initTheme } from "@/lib/theme";
+import css from "@/styles/globals.css?url";
 
-export const Route = createRootRoute({
+export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -18,7 +18,7 @@ export const Route = createRootRoute({
 });
 
 function Root() {
-  const [queryClient] = useState(() => new QueryClient());
+  const { queryClient } = Route.useRouteContext();
   return (
     // data-theme is set by the inline script before React hydrates
     <html lang="en" suppressHydrationWarning>
@@ -28,9 +28,11 @@ function Root() {
       </head>
       <body>
         <QueryClientProvider client={queryClient}>
-          <Shell>
-            <Outlet />
-          </Shell>
+          <TooltipProvider>
+            <AppShell>
+              <Outlet />
+            </AppShell>
+          </TooltipProvider>
         </QueryClientProvider>
         <Scripts />
       </body>

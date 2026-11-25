@@ -1,26 +1,23 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Rooms } from "../features/chat/rooms";
-import { Thread } from "../features/chat/thread";
-import { SourceDetail } from "../features/sources/detail";
-import { detailSearch } from "./sources";
+import { createFileRoute } from "@tanstack/react-router";
+import { ChatPage } from "@/features/chat/components/chat-page";
+import { detailSearch } from "@/features/sources/lib/search-params";
 
 // ?open=<id> shows a cited document over the chat, the same detail as on Files.
 export const Route = createFileRoute("/chat/$roomId")({
   validateSearch: detailSearch,
-  component: Chat,
+  component: ChatRoute,
 });
 
-function Chat() {
+function ChatRoute() {
   const { roomId } = Route.useParams();
   const { open, tab } = Route.useSearch();
-  const navigate = useNavigate({ from: Route.fullPath });
+  const navigate = Route.useNavigate();
   return (
-    <section id="chat">
-      <Rooms roomId={roomId} />
-      <Thread key={roomId} roomId={roomId} />
-      {open && (
-        <SourceDetail key={open} id={open} tab={tab} onClose={() => navigate({ search: {} })} />
-      )}
-    </section>
+    <ChatPage
+      roomId={roomId}
+      open={open}
+      tab={tab}
+      onOpenDocument={(id) => navigate({ search: id ? { open: id } : {} })}
+    />
   );
 }

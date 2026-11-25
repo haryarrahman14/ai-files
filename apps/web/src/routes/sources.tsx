@@ -1,13 +1,23 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Sources } from "../features/sources/sources";
+import { FilesPage } from "@/features/sources/components/files-page";
+import { detailSearch } from "@/features/sources/lib/search-params";
 
-// ?open=<id> shows that document's detail; &tab=chunks opens it on "What the AI reads".
-export const detailSearch = (search: Record<string, unknown>): { open?: string; tab?: "chunks" } =>
-  typeof search.open === "string"
-    ? { open: search.open, ...(search.tab === "chunks" && { tab: "chunks" as const }) }
-    : {};
-
+// Sources / Files. ?open=<id> shows that document's detail; &tab=chunks opens it on "What the AI reads".
 export const Route = createFileRoute("/sources")({
   validateSearch: detailSearch,
-  component: Sources,
+  component: FilesRoute,
 });
+
+function FilesRoute() {
+  const { open, tab } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  return (
+    <FilesPage
+      open={open}
+      tab={tab}
+      onOpen={(id, tab) =>
+        navigate({ search: id ? { open: id, ...(tab === "chunks" && { tab }) } : {} })
+      }
+    />
+  );
+}

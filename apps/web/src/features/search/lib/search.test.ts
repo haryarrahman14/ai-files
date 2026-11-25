@@ -1,6 +1,6 @@
 // The ⌘K search: one list of pages, rooms and documents, filtered by what is typed.
 import { expect, it } from "vite-plus/test";
-import { searchAll } from "./palette";
+import { searchAll } from "./search";
 
 const rooms = [
   { id: "r1", title: "Refund pesanan #2291", preview: null },

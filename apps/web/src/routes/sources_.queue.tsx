@@ -1,9 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Queue } from "../features/sources/queue";
-import { detailSearch } from "./sources";
+import { QueuePage } from "@/features/jobs/components/queue-page";
+import { detailSearch } from "@/features/sources/lib/search-params";
 
-// ?open=<id> shows that document's detail over the queue, the same as on Sources.
+// Sources / Queue. ?open=<id> shows that document's detail over the queue, the same as on Files.
 export const Route = createFileRoute("/sources_/queue")({
   validateSearch: detailSearch,
-  component: Queue,
+  component: QueueRoute,
 });
+
+function QueueRoute() {
+  const { open, tab } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  return <QueuePage open={open} tab={tab} onCloseDetail={() => navigate({ search: {} })} />;
+}

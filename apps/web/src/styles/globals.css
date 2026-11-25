@@ -1,0 +1,290 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* The theme lives on <html data-theme="light|dark">; see src/lib/theme.ts. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Our palette. shadcn's names point at it, so ui/ components and our own read the same colours. */
+:root {
+  /* the dark shell around the content: sidebar, topbar, page background */
+  --shell: #03040b;
+  --fog1: rgba(70, 76, 200, 0.3);
+  --fog2: rgba(50, 54, 150, 0.08);
+  --s-text: #f2f3f7;
+  --s-mute: #959aad;
+  --s-hover: rgba(255, 255, 255, 0.06);
+  --s-on: #0b0c12;
+  --grid: rgba(190, 205, 255, 0.05);
+  --grid-hi: rgba(190, 205, 255, 0.09);
+  --glow: rgba(36, 52, 150, 0.11);
+
+  /* the content area */
+  --background: #f8f8f8;
+  --foreground: #17181d;
+  --card: #fff; /* white panels, raised on the page */
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: #17181d; /* ink: solid buttons and the user's bubbles */
+  --primary-foreground: #fff;
+  --secondary: var(--card);
+  --secondary-foreground: var(--foreground);
+  --muted: #dcdcdf; /* count pills, stage bars not reached */
+  --muted-foreground: #63656d;
+  --accent: color-mix(in srgb, var(--foreground) 4%, transparent); /* hover tint */
+  --accent-foreground: var(--foreground);
+  --destructive: #c9303f;
+  --ok: #1f9d63;
+  --warn: #a8690a;
+  --brand: #4b52e0; /* focus, sparklines, the running stage */
+  --border: rgba(0, 0, 0, 0.08);
+  --input: var(--border);
+  --ring: var(--brand);
+  --frame-ring: #efeff1;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --background: #0b0c12;
+  --foreground: #e9ebf3;
+  --card: #12141d;
+  --primary: #e9ebf3;
+  --primary-foreground: #0b0c12;
+  --muted: #272a39;
+  --muted-foreground: #8d91a1;
+  --destructive: #f08080;
+  --ok: #6fcf9b;
+  --warn: #e0b060;
+  --brand: #b9bfe6;
+  --border: rgba(200, 210, 255, 0.08);
+  --frame-ring: #161823;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+  /* one layout breakpoint: below it the sidebar gives way to icons in the topbar */
+  --breakpoint-md: 861px;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-brand: var(--brand);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-frame-ring: var(--frame-ring);
+  --color-dash: color-mix(in srgb, var(--muted-foreground) 30%, transparent);
+  --color-shell: var(--shell);
+  --color-shell-text: var(--s-text);
+  --color-shell-mute: var(--s-mute);
+  --color-shell-hover: var(--s-hover);
+  --color-shell-on: var(--s-on);
+
+  /* a hairline edge with a hint of lift; the framed card's soft ring around its hairline */
+  --shadow-edge: inset 0 0 0 1px var(--border), 0 1px 2px rgba(14, 18, 48, 0.06);
+  --shadow-frame: 0 0 0 5px var(--frame-ring), 0 0 0 6px var(--border);
+  --shadow-lift: var(--shadow-edge), 0 6px 18px rgba(14, 18, 48, 0.08);
+  --shadow-float: 0 12px 32px rgba(14, 18, 48, 0.16);
+  /* the open page in the sidebar: a dark key pressed into the shell */
+  --shadow-nav-on:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 1px 0 rgba(0, 0, 0, 0.7), 0 8px 18px rgba(0, 0, 0, 0.55);
+  --shadow-sheet: 0 24px 60px rgba(0, 0, 0, 0.4);
+
+  --radius-panel: 16px; /* lists, tables, empty states */
+  --radius-card: 18px; /* framed cards, drop zone */
+  --radius-sheet: 22px; /* dialogs */
+  --radius-main: 26px; /* the content area's corner */
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-rise: rise 0.45s var(--ease-out);
+  --animate-drop: drop 0.35s var(--ease-out);
+  --animate-blink: blink 1s infinite;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes drop {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+  @keyframes blink {
+    50% {
+      opacity: 0.25;
+    }
+  }
+}
+
+/* An icon beside text, as in the mock: 19px, a thinner stroke than lucide's default. */
+@utility icon {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  stroke-width: 1.5;
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+  html,
+  body {
+    height: 100%;
+  }
+  body {
+    background: var(--shell)
+      radial-gradient(80% 42% at 0% 110%, var(--fog1), var(--fog2) 55%, transparent 78%) fixed;
+    color: var(--foreground);
+    font: 15px/1.6 var(--font-sans);
+    letter-spacing: -0.006em;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+    transition: background-color 0.35s;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* an element without its own radius gets a soft focus ring (zero specificity, so a pill keeps its shape) */
+  :where(:focus-visible) {
+    border-radius: 12px;
+  }
+  /* every control eases its colours and gives a little on press */
+  button,
+  a {
+    transition:
+      background-color 0.2s,
+      color 0.2s,
+      border-color 0.2s,
+      box-shadow 0.2s,
+      transform 0.2s var(--ease-out);
+  }
+  button:active,
+  a:active {
+    transform: scale(0.97);
+  }
+  /* A theme change is one step: transitions are off while the new colours are applied (see ThemeToggle). */
+  .switching *,
+  .switching *::before,
+  .switching *::after {
+    transition: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+
+/* ---- Bespoke visuals: the few things a utility class can't say. ---- */
+
+/* The faint grid in the top-left corner with a highlight sweeping across it. */
+.app-grid::before,
+.app-grid::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 560px;
+  height: 310px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--grid) 1px, transparent 1px) -1px -1px/34px 34px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) -1px -1px/34px 34px,
+    radial-gradient(farthest-side at 0 0, var(--glow), transparent) no-repeat;
+  mask: radial-gradient(farthest-side at 0 0, #000 25%, transparent);
+}
+.app-grid::after {
+  --grid: var(--grid-hi);
+  --glow: transparent;
+  mask: radial-gradient(closest-side, #000, transparent) no-repeat 0 0/240px 310px;
+  animation: sweep 14s linear infinite;
+}
+@media (width < 861px) {
+  .app-grid::before,
+  .app-grid::after {
+    width: 100vw;
+  }
+}
+@keyframes sweep {
+  from {
+    mask-position: -240px 0;
+  }
+  to {
+    mask-position: calc(100% + 240px) 0;
+  }
+}
+
+/* The sidebar's flowing bands of light (drawn by SidebarWaves). */
+.waves .edge {
+  stroke-width: 1.2;
+  filter: drop-shadow(0 0 5px rgba(140, 160, 255, 0.9));
+}
+
+/* The logo: a dark sphere with two bands of light flowing through it. */
+.orb {
+  border-radius: 50%;
+  flex: none;
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 46%, #03040f 50%, #1b2c86 78%, #c3cfff 100%);
+  box-shadow: 0 0 18px rgba(90, 110, 234, 0.4);
+  animation: breathe 7s ease-in-out infinite;
+}
+.orb svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 200%;
+  height: 100%;
+  fill: rgba(105, 128, 255, 0.34);
+  stroke: rgba(195, 208, 255, 0.9);
+  stroke-width: 1;
+  animation: flow 5s linear infinite;
+}
+.orb svg + svg {
+  top: 20%;
+  opacity: 0.5;
+  animation-duration: 8s;
+  animation-direction: reverse;
+}
+@keyframes flow {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes breathe {
+  50% {
+    filter: brightness(1.25) saturate(1.2);
+  }
+}
