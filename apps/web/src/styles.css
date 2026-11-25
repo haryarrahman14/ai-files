@@ -642,13 +642,9 @@
     flex: none;
   }
 
-  #sources {
-    justify-content: center;
-  }
   .wrap {
     width: 100%;
-    max-width: 800px;
-    padding: 0 24px;
+    padding: 0 28px;
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -1089,11 +1085,13 @@
     appearance: none;
     cursor: pointer;
   }
+  /* the inset keeps focus rings and the selected card's outline inside the scroll box, so they are never cut */
   .scroll {
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding-bottom: 20px;
+    padding: 6px 6px 20px;
+    margin: -6px -6px 0;
   }
   .scroll .files {
     overflow: visible;
