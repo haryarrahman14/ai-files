@@ -74,7 +74,8 @@ class LLM:
         for model in models:
             started = False
             try:
-                async for chunk in self.chat_model(model, temperature=0.2).astream(messages):
+                chat = self.chat_model(model, temperature=0.2)
+                async for chunk in chat.astream(messages, config={"run_name": "chat"}):
                     if chunk.text:
                         started = True
                         yield chunk.text

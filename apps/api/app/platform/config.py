@@ -32,10 +32,10 @@ class Settings(BaseSettings):
     # stayed at 0.46 or below. The gap is thin: re-measure on real documents and when the embedding model changes.
     relevance_min: float = 0.47
 
-    # Langfuse tracing: off unless both keys are set. Self-hosted with `make langfuse` (UI on 127.0.0.1:3100).
+    # Langfuse tracing: off unless both keys are set. Self-hosted with `make langfuse` (UI on 127.0.0.1:3200).
     langfuse_public_key: str = ""
     langfuse_secret_key: str = ""
-    langfuse_base_url: str = "http://127.0.0.1:3100"
+    langfuse_base_url: str = "http://127.0.0.1:3200"
 
 
 settings = Settings()
