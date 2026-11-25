@@ -88,6 +88,10 @@
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
+  /* rounded focus rings: an element without its own radius gets a soft one (zero specificity, so a pill keeps its shape) */
+  :where(:focus-visible) {
+    border-radius: 12px;
+  }
   .mute {
     color: var(--mute);
   }
@@ -687,8 +691,9 @@
     display: flex;
     align-items: center;
     gap: 14px;
-    padding: 13px 6px;
+    padding: 13px 10px;
     border-bottom: 1px solid var(--line);
+    border-radius: 14px;
   }
   .ext {
     width: 40px;
