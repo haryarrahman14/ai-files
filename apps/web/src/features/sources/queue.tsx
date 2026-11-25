@@ -146,7 +146,7 @@ export function Queue() {
               <span className="mute sm">Check that the API is running.</span>
             </div>
           )}
-          <ul className="files">
+          <ul className="files jobs">
             {list.map((j) => (
               <JobRow
                 key={j.id}

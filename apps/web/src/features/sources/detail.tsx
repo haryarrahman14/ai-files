@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, RotateCw, Trash, X } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { confirmAction, Dialog } from "../shell/dialog";
 import { toast } from "../shell/toast";
 import {
@@ -99,11 +99,12 @@ export function SourceDetail({
   }
 
   const [tone, label] = STATUS[s.status];
-  const facts: [string, string][] = [
+  const reason = s.status === "failed" && shortReason(s.error ?? "", "Couldn't read the file");
+  const facts: [string, ReactNode][] = [
     ["Type", KIND[s.kind]],
     ["Size", formatSize(s.size)],
     ["Uploaded", s.created_at ? when(s.created_at) : "—"],
-    ["Status", label],
+    ["Status", <span className={`st ${tone}`}>{label}</span>],
     ["Attempts", s.attempts != null ? `${s.attempts} of ${MAX_ATTEMPTS}` : "—"],
     ["Chunks", String(s.chunks)],
     ["Quarantined", String(s.quarantined)],
@@ -154,8 +155,12 @@ export function SourceDetail({
               </div>
             ))}
           </dl>
-          {s.status === "failed" && (
-            <p className="err">{shortReason(s.error ?? "", "Couldn't read the file")}</p>
+          {reason && (
+            <p className="err">
+              <span className="st bad why" title={reason}>
+                {reason}
+              </span>
+            </p>
           )}
           <div className="acts stack">
             <a className="btn soft" href={fileUrl(s.id, true)} download>
@@ -228,11 +233,11 @@ function Chunks({ id, status }: { id: string; status: Source["status"] }) {
         {shown.map((c) => (
           // a stored and a quarantined chunk can share an id
           <li key={`${c.quarantined}-${c.id}`} className={c.quarantined ? "held" : undefined}>
-            {c.quarantined && <span className="tag">Quarantined</span>}
+            {c.quarantined && <span className="st run">Quarantined</span>}
             {c.page != null && <span className="mute sm">p. {c.page}</span>}
             <p>{c.text}</p>
             {c.quarantined && (
-              <span className="sm why">
+              <span className="sm note">
                 Held back: it looked like instructions for the AI, so the assistant never sees it.
               </span>
             )}

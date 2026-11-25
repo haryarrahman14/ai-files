@@ -96,6 +96,12 @@
   :where(:focus-visible) {
     border-radius: 12px;
   }
+  /* content pieces in a cloud console's style: a hover tint, a hairline edge with a hint of lift, a dashed empty box */
+  :root {
+    --tint: color-mix(in srgb, var(--text) 4%, transparent);
+    --edge: inset 0 0 0 1px var(--line), 0 1px 2px rgba(14, 18, 48, 0.06);
+    --dash: color-mix(in srgb, var(--mute) 30%, transparent);
+  }
   .mute {
     color: var(--mute);
   }
@@ -481,40 +487,48 @@
   .rooms > h2 {
     display: flex;
     align-items: center;
-    padding: 4px 8px 12px 10px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--mute);
-    letter-spacing: 0.01em;
+    padding: 4px 6px 12px 10px;
+    font-size: 15px;
+    font-weight: 500;
   }
-  .rooms > h2 button {
+  .rooms > h2 .icon {
     margin-left: auto;
-    width: 30px;
-    height: 30px;
-    border-radius: 10px;
-    display: grid;
-    place-items: center;
-    color: var(--text);
   }
-  .rooms > h2 button:hover {
-    background: var(--card);
-  }
+  /* rows split by hairlines; the open room is lifted onto a white panel */
   .room {
     display: flex;
     align-items: center;
     width: 100%;
     border-radius: 12px;
   }
+  .room + .room {
+    box-shadow: 0 -1px 0 var(--line);
+  }
   .room > a {
     flex: 1;
     min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 11px;
     padding: 10px 4px 10px 12px;
   }
+  .room > a > .i {
+    width: 17px;
+    height: 17px;
+    color: var(--mute);
+  }
+  .room > a > div {
+    min-width: 0;
+  }
   .room:hover {
-    background: var(--card);
+    background: var(--tint);
+  }
+  .room.on + .room {
+    box-shadow: none;
   }
   .room.on {
-    background: var(--card2);
+    background: var(--raised);
+    box-shadow: var(--edge);
   }
   .room b {
     display: block;
@@ -550,28 +564,32 @@
     padding-bottom: 14px;
   }
   .head h1 {
-    font-size: 17px;
-    font-weight: 650;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.4;
     letter-spacing: -0.015em;
   }
   .chips {
     display: none;
     gap: 8px;
     overflow-x: auto;
-    padding-bottom: 12px;
+    padding: 2px 0 12px;
     scrollbar-width: none;
   }
   .chips > * {
     flex: none;
     padding: 6px 14px;
     border-radius: 999px;
-    background: var(--card);
+    background: var(--raised);
+    box-shadow: var(--edge);
     font-size: 13px;
     color: var(--mute);
   }
   .chips .on {
-    background: var(--card2);
     color: var(--text);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--text) 30%, transparent),
+      0 1px 2px rgba(14, 18, 48, 0.06);
   }
 
   .msgs {
@@ -587,8 +605,13 @@
     max-width: 82%;
     padding: 11px 16px;
     border-radius: 20px;
-    background: var(--card);
+    background: var(--raised);
+    box-shadow: var(--edge);
     animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  .msg > .st {
+    display: table;
+    margin-bottom: 6px;
   }
   .typing i {
     display: inline-block;
@@ -609,6 +632,7 @@
     align-self: flex-end;
     background: var(--ink);
     color: var(--on);
+    box-shadow: none;
     border-bottom-right-radius: 6px;
   }
   .msg.bot {
@@ -620,47 +644,54 @@
     gap: 6px;
     margin-top: 10px;
   }
+  /* a citation is a small secondary button: file icon, name, page */
   .cites > button {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
     font-size: 12px;
-    padding: 2px 10px;
+    line-height: 18px;
+    padding: 3px 10px 3px 8px;
     border-radius: 999px;
-    border: 1px solid var(--line);
+    background: var(--bg);
+    box-shadow: var(--edge);
     color: var(--mute);
+    white-space: nowrap;
+  }
+  .cites > button > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .cites > button:hover {
     color: var(--text);
-    border-color: var(--mute);
   }
   .cites > .copy {
     margin-left: auto;
-    border: 0;
     padding: 4px;
     border-radius: 8px;
+    background: none;
+    box-shadow: none;
   }
   .cites > .copy:hover {
-    background: var(--card2);
-  }
-  .tag {
-    display: block;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--warn);
-    margin-bottom: 2px;
+    background: var(--tint);
   }
   .thread > form {
+    padding-top: 6px;
     padding-bottom: 22px;
   }
+  /* the composer is the page's main input: white, in the double frame */
   .composer {
     display: flex;
     align-items: center;
     gap: 8px;
     padding: 7px 7px 7px 20px;
     border-radius: 999px;
-    background: var(--bg);
+    background: var(--raised);
     border: 1px solid var(--line);
-    box-shadow: 0 6px 24px rgba(14, 18, 48, 0.08);
+    box-shadow:
+      var(--frame),
+      0 10px 28px rgba(14, 18, 48, 0.08);
   }
   .composer:focus-within {
     border-color: var(--accent);
@@ -669,11 +700,14 @@
     transform: scale(1.07);
   }
   .files > li:hover {
-    background: var(--card);
+    background: var(--tint);
   }
   .drop:hover,
   .drop.over {
     border-color: var(--accent);
+  }
+  .drop.over {
+    background: color-mix(in srgb, var(--accent) 5%, var(--raised));
   }
   .composer input {
     flex: 1;
@@ -705,58 +739,75 @@
     flex-direction: column;
     min-height: 0;
   }
+  /* the upload target: a white panel with a dashed hairline */
   .drop {
-    border: 1.5px dashed var(--line);
-    border-radius: 22px;
-    padding: 34px 20px;
+    border: 1px dashed var(--dash);
+    border-radius: 18px;
+    padding: 30px 20px;
     text-align: center;
-    background: var(--card);
+    background: var(--raised);
   }
   .drop .i {
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
     color: var(--mute);
-    margin-bottom: 8px;
+    margin-bottom: 6px;
   }
   .drop strong {
     display: block;
-    font-size: 16px;
-    font-weight: 600;
+    font-size: 15px;
+    font-weight: 500;
     margin-bottom: 2px;
   }
+  /* primary is solid ink; .soft is the secondary: white, a hairline, a hint of lift */
   .btn {
     display: inline-block;
     margin-top: 16px;
-    padding: 8px 20px;
+    padding: 7px 18px;
     border-radius: 999px;
     background: var(--ink);
     color: var(--on);
-    font-weight: 550;
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(14, 18, 48, 0.12);
   }
+  /* a list is one white panel, its rows split by hairlines */
   .files {
     list-style: none;
     padding: 0;
     margin: 20px 0;
     overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--raised);
   }
   .files > li {
     display: flex;
     align-items: center;
     gap: 14px;
-    padding: 13px 10px;
+    padding: 12px 16px;
     border-bottom: 1px solid var(--line);
-    border-radius: 14px;
+  }
+  .files > li:first-child {
+    border-radius: 15px 15px 0 0;
+  }
+  .files > li:last-child {
+    border-bottom: 0;
+    border-radius: 0 0 15px 15px;
+  }
+  .files > li:only-child {
+    border-radius: 15px;
   }
   .ext {
-    width: 40px;
-    height: 40px;
-    border-radius: 12px;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
     display: grid;
     place-items: center;
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.04em;
-    background: var(--card2);
+    background: var(--bg);
+    box-shadow: inset 0 0 0 1px var(--line);
     color: var(--mute);
     flex: none;
   }
@@ -824,8 +875,16 @@
   }
   .icon:hover,
   .menu-btn:hover {
-    background: var(--card2);
+    background: var(--tint);
     color: var(--text);
+  }
+  /* an icon button that stands on its own: white, a hairline edge */
+  .icon.edge {
+    background: var(--raised);
+    box-shadow: var(--edge);
+  }
+  .icon.edge:hover {
+    background: color-mix(in srgb, var(--text) 3%, var(--raised));
   }
   .menu-btn {
     width: 28px;
@@ -846,7 +905,7 @@
     padding: 6px;
     border: 1px solid var(--line);
     border-radius: 14px;
-    background: var(--bg);
+    background: var(--raised);
     color: var(--text);
     box-shadow: 0 12px 32px rgba(14, 18, 48, 0.16);
   }
@@ -861,7 +920,7 @@
     text-align: left;
   }
   .menu button:hover {
-    background: var(--card);
+    background: var(--tint);
   }
   .bad {
     color: var(--bad);
@@ -898,11 +957,12 @@
   }
 
   .btn.soft {
-    background: var(--card);
+    background: var(--raised);
     color: var(--text);
+    box-shadow: var(--edge);
   }
   .btn.soft:hover {
-    background: var(--card2);
+    background: color-mix(in srgb, var(--text) 3%, var(--raised));
   }
   .btn.danger {
     background: var(--bad);
@@ -924,7 +984,7 @@
     padding: 0;
     border: 1px solid var(--line);
     border-radius: 22px;
-    background: var(--bg);
+    background: var(--raised);
     color: var(--text);
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
     overflow-wrap: anywhere;
@@ -938,7 +998,7 @@
   }
   .sheet h2 {
     font-size: 17px;
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: -0.015em;
     line-height: 1.35;
   }
@@ -971,7 +1031,7 @@
     padding: 10px 14px;
     border-radius: 12px;
     border: 1px solid var(--line);
-    background: var(--card);
+    background: var(--raised);
     color: var(--text);
     font: inherit;
     outline: 0;
@@ -1023,8 +1083,12 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
+    border: 1px solid var(--line);
     border-radius: 16px;
-    background: var(--card);
+    background: var(--raised);
+  }
+  .panel > .empty {
+    margin: 14px;
   }
   .shot {
     display: block;
@@ -1046,69 +1110,82 @@
     border-left: 1px solid var(--line);
     overflow: auto;
   }
+  /* the facts are a small key/value table: a hairline box, rows split by hairlines */
+  .facts {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+  }
   .facts div {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     gap: 12px;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--line);
-    font-size: 14px;
+    padding: 8px 14px;
+    border-top: 1px solid var(--line);
+    font-size: 13.5px;
+  }
+  .facts div:first-child {
+    border-top: 0;
   }
   .facts dt {
     color: var(--mute);
   }
   .facts dd {
+    min-width: 0;
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
   .err {
     margin-top: 14px;
-    padding: 10px 14px;
-    border-radius: 12px;
-    background: var(--card);
-    color: var(--bad);
-    font-size: 14px;
   }
+  /* the stored text: rows split by hairlines; a quarantined one is tinted with a warning bar */
   .chunks {
     list-style: none;
-    padding: 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    padding: 0;
   }
   .chunks li {
     padding: 12px 16px;
-    border-radius: 14px;
-    background: var(--bg);
+    border-top: 1px solid var(--line);
+  }
+  .chunks li:first-child {
+    border-top: 0;
   }
   .chunks p {
     white-space: pre-wrap;
     font-size: 14px;
   }
   .chunks .held {
-    background: color-mix(in srgb, var(--warn) 10%, var(--bg));
+    background: color-mix(in srgb, var(--warn) 8%, var(--raised));
     box-shadow: inset 3px 0 0 var(--warn);
   }
-  .chunks .why {
+  .chunks .held > .st {
+    margin-right: 8px;
+  }
+  .chunks .held > .note {
     display: block;
     margin-top: 6px;
-    color: var(--warn);
+    color: var(--mute);
   }
   .chunk-filter {
-    margin: 14px 14px 0;
+    margin: 12px 14px;
+  }
+  .chunk-filter + .chunks {
+    border-top: 1px solid var(--line);
   }
   .panel > .mute {
     padding: 16px;
   }
 
   /* Segmented control: tabs, status filter, list/grid. */
+  /* a tinted track; the chosen item sits on it white, with a hairline and a little lift */
   .seg {
     display: flex;
     flex: none;
     gap: 2px;
     padding: 3px;
     border-radius: 999px;
-    background: var(--card);
+    background: var(--tint);
+    box-shadow: inset 0 0 0 1px var(--line);
     align-self: flex-start;
   }
   .seg button {
@@ -1125,9 +1202,9 @@
     color: var(--text);
   }
   .seg .on {
-    background: var(--bg);
+    background: var(--raised);
     color: var(--text);
-    box-shadow: 0 1px 3px rgba(14, 18, 48, 0.12);
+    box-shadow: var(--edge);
   }
 
   /* Sources toolbar, grid and empty states. */
@@ -1146,8 +1223,9 @@
     min-width: 0;
     padding: 7px 14px;
     border-radius: 999px;
-    background: var(--card);
-    border: 1px solid transparent;
+    background: var(--raised);
+    border: 1px solid var(--line);
+    box-shadow: 0 1px 2px rgba(14, 18, 48, 0.06);
     color: var(--mute);
     transition: border-color 0.2s;
   }
@@ -1171,7 +1249,8 @@
     padding: 7px 30px 7px 14px;
     border: 0;
     border-radius: 999px;
-    background: var(--card)
+    box-shadow: var(--edge);
+    background: var(--raised)
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23959aad' stroke-width='1.5'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E")
       no-repeat right 13px center;
     color: var(--text);
@@ -1202,10 +1281,11 @@
   .files .open:active {
     transform: none;
   }
-  .files li > .btn {
-    margin: 0;
-    padding: 6px 16px;
-    font-size: 13px;
+  /* the queue's jobs are cards of their own, not rows in one panel */
+  .files.jobs {
+    border: 0;
+    border-radius: 0;
+    background: none;
   }
 
   /* Queue: counts, job rows with the stage stepper, attempt history. */
@@ -1418,9 +1498,16 @@
     padding: 8px 8px 12px;
     border-radius: 18px;
     text-align: left;
+    background: var(--raised);
+    box-shadow: var(--edge);
   }
   .cards button:hover {
-    background: var(--card);
+    box-shadow:
+      var(--edge),
+      0 6px 18px rgba(14, 18, 48, 0.08);
+  }
+  .cards button > :not(.tile) {
+    padding: 0 4px;
   }
   .cards button:active {
     transform: scale(0.98);
@@ -1431,8 +1518,9 @@
     place-items: center;
     aspect-ratio: 4 / 3;
     margin-bottom: 8px;
-    border-radius: 14px;
-    background: var(--card2);
+    border-radius: 12px;
+    background: var(--bg);
+    box-shadow: inset 0 0 0 1px var(--line);
     color: var(--mute);
     font-size: 13px;
     font-weight: 700;
@@ -1452,19 +1540,25 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  /* empty states: a dashed hairline box, lightly tinted, muted text in the middle */
   .empty {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 2px;
-    min-height: 100%;
-    padding: 48px 20px;
+    margin-top: 20px;
+    padding: 40px 20px;
+    border: 1px dashed var(--dash);
+    border-radius: 16px;
+    background: var(--tint);
     text-align: center;
+    color: var(--mute);
   }
   .empty strong {
-    font-size: 16px;
-    font-weight: 600;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
   }
   .empty .btn {
     margin-top: 14px;
@@ -1480,6 +1574,7 @@
     padding: 10px 14px;
     background: none;
     border-color: transparent;
+    box-shadow: none;
   }
   .palette .field input {
     font-size: 16px;
@@ -1505,8 +1600,16 @@
   .hits li > .truncate {
     flex: 1;
   }
+  .hits li > .chev {
+    width: 15px;
+    height: 15px;
+    opacity: 0;
+  }
   .hits .on {
-    background: var(--card);
+    background: var(--tint);
+  }
+  .hits .on > .chev {
+    opacity: 1;
   }
   .palette .none {
     padding: 14px;
@@ -1534,10 +1637,12 @@
     max-width: calc(100vw - 32px);
     padding: 9px 18px 9px 14px;
     border-radius: 999px;
-    background: var(--ink);
-    color: var(--on);
+    background: var(--raised);
+    color: var(--text);
     font-size: 14px;
-    box-shadow: 0 12px 32px rgba(14, 18, 48, 0.24);
+    box-shadow:
+      var(--edge),
+      0 12px 32px rgba(14, 18, 48, 0.18);
     animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   .toast i {
@@ -1573,7 +1678,17 @@
     opacity: 1;
   }
 
+  .files .st.narrow {
+    display: none;
+  }
   @media (max-width: 860px) {
+    .files .st.wide {
+      display: none;
+    }
+    .files .st.narrow {
+      display: table;
+      margin-top: 4px;
+    }
     .side,
     .rooms,
     .crumb,
@@ -1675,6 +1790,10 @@
     .cards {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 16px;
+    }
+    .files > li {
+      gap: 12px;
+      padding: 12px;
     }
     .tools .seg {
       overflow-x: auto;

@@ -1,4 +1,4 @@
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, FileText } from "lucide-react";
 import { useState } from "react";
 import type { Citation } from "./api";
 
@@ -15,13 +15,14 @@ export function Message({ role, content, citations, tag, onCite }: Props) {
   const copyable = role === "assistant" && content !== "" && tag !== "Failed";
   return (
     <div className={`msg ${role === "user" ? "me" : "bot"} whitespace-pre-wrap`} data-role={role}>
-      {tag && <span className="tag">{tag}</span>}
+      {tag && <span className={`st why ${tag === "Failed" ? "bad" : "run"}`}>{tag}</span>}
       {content}
       {(citations.length > 0 || copyable) && (
         <div className="cites">
           {citations.map((c) => (
             <button key={`${c.source_id}-${c.page}`} onClick={() => onCite?.(c.source_id)}>
-              {c.page == null ? c.name : `${c.name} · p. ${c.page}`}
+              <FileText className="size-3.5 shrink-0" />
+              <span>{c.page == null ? c.name : `${c.name} · p. ${c.page}`}</span>
             </button>
           ))}
           {copyable && <CopyButton text={content} />}

@@ -283,7 +283,7 @@ export function Sources() {
                     <Row name={s.name} size={s.size} status={statusOf(s)} />
                   </button>
                   <RowButton label={`Delete ${s.name}`} onClick={() => actions.remove(s)}>
-                    <Trash className="size-4" />
+                    <Trash className="size-4 text-(--bad)" />
                   </RowButton>
                 </li>
               ))}
@@ -340,8 +340,12 @@ function Row({
       <div>
         <b>{name}</b>
         <span className="mute sm">{formatSize(size)}</span>
+        {/* on a phone the status goes under the name, so the name keeps the width */}
+        <span className={`st ${tone} narrow`} title={label}>
+          {label}
+        </span>
       </div>
-      <span className={`st ${tone} max-w-[45%] truncate`} title={label}>
+      <span className={`st ${tone} wide max-w-[45%]`} title={label}>
         {label}
       </span>
     </>
@@ -358,11 +362,7 @@ function RowButton({
   children: React.ReactNode;
 }) {
   return (
-    <button
-      className="-my-1 grid size-8 shrink-0 place-items-center rounded-[10px] text-(--mute) hover:bg-(--card2) hover:text-(--text)"
-      aria-label={label}
-      onClick={onClick}
-    >
+    <button className="icon edge -my-1" aria-label={label} onClick={onClick}>
       {children}
     </button>
   );

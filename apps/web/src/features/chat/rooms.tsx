@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Ellipsis, Pencil, Plus, Trash } from "lucide-react";
+import { Ellipsis, MessagesSquare, Pencil, Plus, Trash } from "lucide-react";
 import { useId, useState } from "react";
 import { confirmAction, Dialog } from "../shell/dialog";
 import { toast } from "../shell/toast";
@@ -27,15 +27,24 @@ export function Rooms({ roomId }: { roomId: string }) {
     <div className="rooms">
       <h2>
         Rooms
-        <button aria-label="New room" disabled={add.isPending} onClick={() => add.mutate()}>
+        {rooms.length > 0 && <span className="count">{rooms.length}</span>}
+        <button
+          className="icon edge"
+          aria-label="New room"
+          disabled={add.isPending}
+          onClick={() => add.mutate()}
+        >
           <Plus className="i" />
         </button>
       </h2>
       {rooms.map((r) => (
         <div key={r.id} className={r.id === roomId ? "room on" : "room"}>
           <Link to="/chat/$roomId" params={{ roomId: r.id }}>
-            <b>{r.title}</b>
-            <span>{r.preview}</span>
+            <MessagesSquare className="i" />
+            <div>
+              <b>{r.title}</b>
+              <span>{r.preview}</span>
+            </div>
           </Link>
           <RoomMenu room={r} openId={roomId} />
         </div>

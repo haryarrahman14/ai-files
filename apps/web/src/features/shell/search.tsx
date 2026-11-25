@@ -1,5 +1,5 @@
 import { useRouter } from "@tanstack/react-router";
-import { FileText, LayoutList, MessagesSquare, Search } from "lucide-react";
+import { ChevronRight, FileText, LayoutList, MessagesSquare, Search } from "lucide-react";
 import { useState } from "react";
 import { useRooms } from "../chat/rooms";
 import { useSources } from "../sources/api";
@@ -70,6 +70,7 @@ export function Palette({ onClose }: { onClose: () => void }) {
                 <Icon className="i" />
                 <span className="truncate">{hit.label}</span>
                 <span className="mute sm">{KIND[hit.kind]}</span>
+                <ChevronRight className="i chev" />
               </li>
             );
           })}
