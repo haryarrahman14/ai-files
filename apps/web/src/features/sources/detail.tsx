@@ -20,7 +20,7 @@ export function useSourceActions() {
   const queryClient = useQueryClient();
   const refresh = (id: string) =>
     Promise.all(
-      [["sources"], ["source", id], ["chunks", id]].map((queryKey) =>
+      [["sources"], ["source", id], ["chunks", id], ["jobs"]].map((queryKey) =>
         queryClient.invalidateQueries({ queryKey }),
       ),
     );
@@ -42,7 +42,7 @@ export function useSourceActions() {
         return false;
       }
     },
-    async reindex(s: Source) {
+    async reindex(s: Pick<Source, "id" | "name">) {
       const yes = await confirmAction({
         title: `Reindex ${s.name}?`,
         body: "Old chunks are replaced; the file is read again from the start.",

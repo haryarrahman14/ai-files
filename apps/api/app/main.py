@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.features.chat.router import router as chat_router
 from app.features.health.router import router as health_router
+from app.features.sources.jobs import router as jobs_router
 from app.features.sources.router import router as sources_router
 from app.features.sources.service import run_pending
 from app.platform.config import settings
@@ -51,7 +52,7 @@ def same_site_writes(request: Request) -> None:
 
 
 app = FastAPI(title="AI Files", lifespan=lifespan, dependencies=[Depends(same_site_writes)])
-for router in (health_router, sources_router, chat_router):
+for router in (health_router, sources_router, jobs_router, chat_router):
     app.include_router(router)
 app.add_middleware(
     CORSMiddleware,

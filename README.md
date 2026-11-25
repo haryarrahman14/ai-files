@@ -110,6 +110,7 @@ sequenceDiagram
 - A chunk passes the guard only on a clear "no". Anything else, including an empty or rambling verdict, quarantines it. If the guard model is down, the attempt fails; unchecked text is never indexed.
 - Indexing is a queue in the `sources` table: a row in `indexing` is a job, claimed with `FOR UPDATE SKIP LOCKED`. A model-server error is retried (3 attempts in all), an unreadable file fails at once, and a sweep every 30 s picks up sources left behind by a restart.
 - A source ends as `indexed` (with a count of stored and quarantined chunks) or `failed` (with a short reason). `POST /sources/{id}/reindex` indexes it again, e.g. after the embedding model changes.
+- Every attempt is a row in `index_attempts`: its stage (extract, chunk, guard, embed, save), milliseconds per stage, outcome (`running`, `succeeded`, `retrying`, `failed`) and error. Each stage change commits on its own, so the Queue page shows where a job is.
 
 ## Flow 2: asking a question
 
@@ -183,7 +184,11 @@ Angle brackets in document text, file names, history and the question are replac
 | `GET` | `/sources/{id}/file` | The stored original: PDF and images inline in a sandbox, Word and Excel (or `?download=1`) as a download |
 | `GET` | `/sources/{id}/preview` | Word and Excel as a plain HTML page (escaped text, at most 500 rows a sheet), built in a child process and served in a sandbox |
 | `POST` | `/sources/{id}/reindex` | Delete its chunks and index the stored file again (202) |
+| `POST` | `/sources/{id}/cancel` | Stop a job that is still waiting (409 once a worker has it) |
 | `DELETE` | `/sources/{id}` | Remove the source, its chunks and its file |
+| `GET` | `/jobs?state=active\|failed\|done` | Indexing jobs with their attempt history, newest attempt first |
+| `GET` | `/jobs/summary` | Counts: waiting, running, failed, done in the last 24 h |
+| `POST` | `/jobs/retry-failed` | Put every failed job back in the queue (202, `{count}`) |
 | `POST` | `/rooms` | New room |
 | `GET` | `/rooms` | Rooms, most recent activity first, with a preview |
 | `PATCH` | `/rooms/{id}` | Rename (`{title}`, 1–60 characters) |
@@ -198,6 +203,7 @@ Errors: `403` write from another site's origin, `404` unknown id, `409` duplicat
 ```mermaid
 erDiagram
     sources ||--o{ chunks : "has (cascade delete)"
+    sources ||--o{ index_attempts : "has (cascade delete)"
     rooms ||--o{ messages : "has (cascade delete)"
 
     sources {

@@ -1,60 +1,282 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useSources } from "./api";
+import { RotateCw, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { HttpError } from "../../api";
+import { confirmAction } from "../shell/dialog";
+import { toast } from "../shell/toast";
+import { type Attempt, type Job, type JobState, cancelSource, retryFailed, useJobs } from "./api";
 import { useSourceActions } from "./detail";
-import { MAX_ATTEMPTS, STATUS, ago, ext, queueOf, shortReason } from "./view";
+import { STAGES, duration, stageStates } from "./jobs";
+import { MAX_ATTEMPTS, ago, count, ext, shortReason, when } from "./view";
 
-// What is waiting to be indexed or has failed. useSources polls while anything is indexing.
+const TABS = [
+  ["active", "Active"],
+  ["failed", "Failed"],
+  ["done", "Done"],
+] as const;
+const EMPTY: Record<JobState, [string, string]> = {
+  active: ["Nothing in the queue", "New uploads show here while they are processed."],
+  failed: ["No failed jobs", "Every document that was tried got indexed."],
+  done: ["Nothing finished today", "Jobs done in the last 24 hours show here."],
+};
+const OUTCOME: Record<Attempt["outcome"], [tone: string, label: string]> = {
+  running: ["run", "Running"],
+  succeeded: ["ok", "Succeeded"],
+  retrying: ["run", "Will retry"],
+  failed: ["bad", "Failed"],
+};
+
+// Indexing jobs: counts, then the active, failed or done ones, each with where it is and every attempt so far.
 export function Queue() {
-  const sources = useSources();
+  const [tab, setTab] = useState<JobState>("active");
+  const jobs = useJobs(tab);
+  const [list, summary] = jobs.data ?? [[], undefined];
+  const busy = !!summary && summary.waiting + summary.running > 0;
+  const now = useNow(busy);
+  const queryClient = useQueryClient();
   const actions = useSourceActions();
-  const queue = queueOf(sources.data ?? []);
+  const refresh = () =>
+    Promise.all(
+      [["jobs"], ["sources"]].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+    );
+
+  async function cancel(j: Job) {
+    const yes = await confirmAction({
+      title: `Cancel ${j.name}?`,
+      body: "It won't be indexed and moves to Failed, where you can retry it.",
+      confirm: "Remove from queue",
+    });
+    if (!yes) return;
+    try {
+      await cancelSource(j.id);
+      toast("Job cancelled");
+    } catch (e) {
+      toast(
+        e instanceof HttpError && e.status === 409
+          ? "It already started, so it can't be cancelled"
+          : "Couldn't cancel the job",
+        "bad",
+      );
+    }
+    await refresh();
+  }
+
+  async function retryAll(n: number) {
+    const yes = await confirmAction({
+      title: `Retry ${count(n, "failed job")}?`,
+      body: "Each file is read again from the start.",
+      confirm: "Retry all",
+    });
+    if (!yes) return;
+    try {
+      const { count: queued } = await retryFailed();
+      toast(`${count(queued, "job")} back in the queue`);
+    } catch {
+      toast("Couldn't retry the failed jobs", "bad");
+    }
+    await refresh();
+  }
+
+  const cards: [string, number | undefined][] = [
+    ["Waiting", summary?.waiting],
+    ["Running", summary?.running],
+    ["Failed", summary?.failed],
+    ["Done (24h)", summary?.done_24h],
+  ];
 
   return (
     <section id="sources">
       <div className="wrap">
         <div className="head">
           <h1>Queue</h1>
-          <span className="mute sm">Documents being processed or that failed</span>
+          <span className="mute sm">
+            Every document the indexer is working on, gave up on or finished
+          </span>
         </div>
-        {sources.isSuccess && queue.length === 0 && (
-          <div className="empty">
-            <strong>Queue is empty</strong>
-            <span className="mute sm">Every document is indexed.</span>
+        <dl className="stats">
+          {cards.map(([label, n]) => (
+            <div key={label}>
+              <dt className="mute sm">{label}</dt>
+              <dd>{n ?? "—"}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="tools">
+          <div className="seg" role="tablist">
+            {TABS.map(([key, text]) => (
+              <button
+                key={key}
+                role="tab"
+                aria-selected={tab === key}
+                className={tab === key ? "on" : undefined}
+                onClick={() => setTab(key)}
+              >
+                {text}
+              </button>
+            ))}
           </div>
-        )}
-        <ul className="files scroll">
-          {queue.map((s) => {
-            const [tone, label] = STATUS[s.status];
-            const waiting = s.status === "indexing" && !s.attempts;
-            return (
-              <li key={s.id}>
-                <Link to="/sources" search={{ open: s.id }} className="open">
-                  <span className="ext">{ext(s.name)}</span>
-                  <div>
-                    <b>{s.name}</b>
-                    <span className="mute sm">
-                      {waiting ? "Waiting its turn" : `attempt ${s.attempts} of ${MAX_ATTEMPTS}`}
-                      {" · "}
-                      {ago(s.created_at)}
-                    </span>
-                    {s.status === "failed" && (
-                      <span className="st bad block truncate">
-                        {shortReason(s.error ?? "", "Couldn't read the file")}
-                      </span>
-                    )}
-                  </div>
-                  <span className={`st ${tone}`}>{waiting ? "Waiting" : label}</span>
-                </Link>
-                {s.status === "failed" && (
-                  <button className="btn soft" onClick={() => actions.reindex(s)}>
-                    Retry
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+          {!!summary?.failed && (
+            <button className="btn soft retry-all" onClick={() => retryAll(summary.failed)}>
+              <RotateCw className="size-4" />
+              Retry all failed
+            </button>
+          )}
+        </div>
+        <div className="scroll">
+          {jobs.isSuccess && list.length === 0 && (
+            <div className="empty">
+              <strong>{EMPTY[tab][0]}</strong>
+              <span className="mute sm">{EMPTY[tab][1]}</span>
+            </div>
+          )}
+          {jobs.isError && (
+            <div className="empty">
+              <strong>Couldn't load the queue</strong>
+              <span className="mute sm">Check that the API is running.</span>
+            </div>
+          )}
+          <ul className="files">
+            {list.map((j) => (
+              <JobRow
+                key={j.id}
+                j={j}
+                now={now}
+                onRetry={() => actions.reindex(j)}
+                onCancel={() => cancel(j)}
+              />
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   );
+}
+
+function JobRow({
+  j,
+  now,
+  onRetry,
+  onCancel,
+}: {
+  j: Job;
+  now: number;
+  onRetry: () => void;
+  onCancel: () => void;
+}) {
+  const a = j.attempts[0];
+  const waiting = j.status === "indexing" && !j.running;
+  const [tone, label] =
+    j.status === "indexed"
+      ? ["ok", "Done"]
+      : j.status === "failed"
+        ? ["bad", "Failed"]
+        : j.running
+          ? ["run", "Running"]
+          : a
+            ? ["run", "Retrying"]
+            : ["mute", "Waiting"];
+  const error = j.status === "failed" ? j.error : waiting ? a?.error : null;
+  const since = (iso: string) => ago(iso, now);
+
+  let meta = `Uploaded ${since(j.created_at)}`;
+  if (a) {
+    const of = `Attempt ${a.number} of ${MAX_ATTEMPTS}`;
+    const end = a.finished_at ?? a.started_at;
+    if (j.running) meta = `${of} · running for ${elapsed(now - Date.parse(a.started_at))}`;
+    else if (waiting) meta = `${of} · waiting to retry`;
+    else if (j.status === "indexed") meta = `Done in ${duration(total(a))} · ${since(end)}`;
+    else meta = `${of} · ${since(end)}`;
+  } else if (waiting) meta = `Waiting its turn · uploaded ${since(j.created_at)}`;
+
+  return (
+    <li className="job">
+      <span className="ext">{ext(j.name)}</span>
+      <div>
+        <Link to="/sources" search={{ open: j.id }} className="name">
+          <b>{j.name}</b>
+        </Link>
+        <span className="mute sm block">{meta}</span>
+        {(a || waiting) && <Steps attempt={a} />}
+        {error && (
+          <span className="st bad block truncate">
+            {shortReason(error, "Something went wrong")}
+          </span>
+        )}
+      </div>
+      <div className="jside">
+        <span className={`st ${tone}`}>{label}</span>
+        {j.status === "failed" && (
+          <button className="btn soft" onClick={onRetry}>
+            Retry
+          </button>
+        )}
+        {waiting && (
+          <button className="btn soft" onClick={onCancel}>
+            <X className="size-4" />
+            Cancel
+          </button>
+        )}
+      </div>
+      {j.attempts.length > 0 && (
+        <details className="hist">
+          <summary className="mute sm">History · {count(j.attempts.length, "attempt")}</summary>
+          <ol>
+            {j.attempts.map((x) => (
+              <AttemptItem key={x.number} a={x} />
+            ))}
+          </ol>
+        </details>
+      )}
+    </li>
+  );
+}
+
+function Steps({ attempt }: { attempt?: Attempt }) {
+  const states = attempt ? stageStates(attempt) : STAGES.map(() => "todo");
+  return (
+    <ol className="steps" aria-label="Stages">
+      {STAGES.map((s, i) => (
+        <li key={s.key} className={states[i]}>
+          {s.label}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function AttemptItem({ a }: { a: Attempt }) {
+  const [tone, label] = OUTCOME[a.outcome];
+  return (
+    <li>
+      <div className="sm">
+        <b>Attempt {a.number}</b> <span className={`st ${tone}`}>{label}</span>{" "}
+        <span className="mute">{when(a.started_at)}</span>
+      </div>
+      <dl className="times sm">
+        {STAGES.filter((s) => a.timings[s.key] != null).map((s) => (
+          <div key={s.key}>
+            <dt className="mute">{s.label}</dt>
+            <dd>{duration(a.timings[s.key]!)}</dd>
+          </div>
+        ))}
+      </dl>
+      {a.error && <span className="st bad sm">{shortReason(a.error, "Something went wrong")}</span>}
+    </li>
+  );
+}
+
+const total = (a: Attempt) => Object.values(a.timings).reduce((sum, ms) => sum + (ms ?? 0), 0);
+// whole seconds while it ticks, so the number doesn't jitter
+const elapsed = (ms: number) => duration(Math.max(1, Math.round(ms / 1000)) * 1000);
+
+// The clock the elapsed times read: it ticks every second while something is waiting or running.
+function useNow(ticking: boolean) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!ticking) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [ticking]);
+  return ticking ? now : Date.now();
 }

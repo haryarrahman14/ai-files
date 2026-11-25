@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { API, request } from "../../api";
 
 export type Source = {
@@ -39,4 +39,39 @@ export const useSources = () =>
     queryKey: ["sources"],
     queryFn: listSources,
     refetchInterval: (q) => (q.state.data?.some((s) => s.status === "indexing") ? 2000 : false),
+  });
+
+// The job monitor: every indexing attempt with its stage, per-stage ms and outcome.
+export type Attempt = {
+  number: number;
+  stage: "extract" | "chunk" | "guard" | "embed" | "save" | "done";
+  outcome: "running" | "succeeded" | "retrying" | "failed";
+  error: string | null;
+  timings: Partial<Record<Attempt["stage"], number>>;
+  started_at: string;
+  finished_at: string | null;
+};
+export type Job = Pick<Source, "id" | "name" | "kind" | "status" | "error" | "created_at"> & {
+  running: boolean;
+  attempts: Attempt[]; // newest first
+};
+export type JobState = "active" | "failed" | "done";
+export type Summary = { waiting: number; running: number; failed: number; done_24h: number };
+
+export const cancelSource = (id: string) =>
+  request<Source>(`${one(id)}/cancel`, { method: "POST" });
+export const retryFailed = () =>
+  request<{ count: number }>("/jobs/retry-failed", { method: "POST" });
+
+// One query for the cards and the list, so they never disagree; it polls while anything waits or runs.
+export const useJobs = (state: JobState) =>
+  useQuery({
+    queryKey: ["jobs", state],
+    queryFn: () =>
+      Promise.all([request<Job[]>(`/jobs?state=${state}`), request<Summary>("/jobs/summary")]),
+    placeholderData: keepPreviousData,
+    refetchInterval: (q) => {
+      const summary = q.state.data?.[1];
+      return summary && summary.waiting + summary.running > 0 ? 2000 : false;
+    },
   });
