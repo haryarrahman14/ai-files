@@ -312,34 +312,45 @@
       0 1px 0 rgba(0, 0, 0, 0.7),
       0 8px 18px rgba(0, 0, 0, 0.55);
   }
-  /* a group heading: not a page itself, it names the pages under it */
+  /* a group heading opens and closes the pages under it; it is not a page itself */
   .group {
-    display: flex;
-    align-items: center;
-    gap: 11px;
-    padding: 9px 12px;
-    font-weight: 500;
     color: var(--s-mute);
   }
   .app[data-page="sources"] .group,
   .app[data-page="queue"] .group {
     color: var(--s-text);
   }
+  .group .badge + .chev {
+    margin-left: 8px;
+  }
+  .group .chev {
+    margin-left: auto;
+    width: 16px;
+    height: 16px;
+    transition: transform 0.2s;
+  }
+  .group[aria-expanded="false"] .chev {
+    transform: rotate(-90deg);
+  }
   .app[data-side="closed"] .group {
     display: none;
   }
-  /* a sub-page sits under its parent on a thin guide line, without its own icon while the sidebar is open */
+  /* the pages of a group sit on a thin guide line; collapsed, the sidebar shows them as plain icons */
   .sub {
     margin: 2px 0 2px 21px;
     padding-left: 8px;
     border-left: 1px solid rgba(255, 255, 255, 0.12);
   }
+  .app[data-side="open"] .sub[data-open="false"] {
+    display: none;
+  }
   .sub .nav {
-    padding: 7px 12px;
+    padding: 7px 10px;
     font-size: 13.5px;
   }
   .sub .nav .i {
-    display: none;
+    width: 16px;
+    height: 16px;
   }
   .app[data-side="closed"] .sub {
     margin: 0;
@@ -348,9 +359,6 @@
   }
   .app[data-side="closed"] .sub .nav {
     padding: 9px 12px;
-  }
-  .app[data-side="closed"] .sub .nav .i {
-    display: block;
   }
   .status {
     position: relative;

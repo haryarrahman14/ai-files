@@ -1,5 +1,6 @@
 import { Link, useParams, useRouterState } from "@tanstack/react-router";
 import {
+  ChevronDown,
   Files,
   FolderOpen,
   ListOrdered,
@@ -31,6 +32,7 @@ function switchTheme() {
 
 export function Shell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(true);
+  const [sourcesOpen, setSourcesOpen] = useState(true);
   const page = useRouterState({
     select: ({ location: { pathname: p } }) =>
       p.startsWith("/sources/queue") ? "queue" : p.startsWith("/sources") ? "sources" : "chat",
@@ -71,11 +73,18 @@ export function Shell({ children }: { children: ReactNode }) {
           <span className="lbl">Chat</span>
         </Link>
         {/* Sources is a group, like a folder in the sidebar: its files, and the queue they wait in first */}
-        <div className="group">
+        <button
+          className="nav group"
+          aria-expanded={sourcesOpen}
+          aria-controls="sources-pages"
+          onClick={() => setSourcesOpen(!sourcesOpen)}
+        >
           <FolderOpen className="i" />
           <span className="lbl">Sources</span>
-        </div>
-        <div className="sub">
+          {!sourcesOpen && badge}
+          <ChevronDown className="i chev" />
+        </button>
+        <div className="sub" id="sources-pages" data-open={sourcesOpen}>
           <Link to="/sources" className="nav" data-go="sources">
             <Files className="i" />
             <span className="lbl">Files</span>
