@@ -1,47 +1,59 @@
-"""Model routing: chat falls back to a second model, and the upload guard can run on its own model."""
+"""Model routing: chat falls back to a second model, and the upload guard (and the question rewrite) can run on\nits own model. The chat models are LangChain models; these tests swap them for fakes."""
 
 from types import SimpleNamespace
+from typing import Any
 
 import httpx
 import pytest
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import AIMessage, AIMessageChunk
+from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResult
 from openai import APIConnectionError
 
 from app.platform.config import settings
 from app.platform.llm import LLM
 
 
-def chunk(text):
-    return SimpleNamespace(choices=[SimpleNamespace(delta=SimpleNamespace(content=text))])
+class FakeChat(BaseChatModel):
+    """Stands in for one ChatOpenAI model: `plan` is the tokens it yields; None means it is down, and an exception
+    inside the list is raised at that point of the stream."""
 
+    model_name: str
+    plan: list | None
+    asked: Any  # the caller's list, shared (a `list` field would be copied on validation)
 
-class FakeCompletions:
-    """Stands in for client.chat.completions: `plans` maps a model to the tokens it yields; None means it is down,
-    and an exception inside the list is raised at that point of the stream."""
+    @property
+    def _llm_type(self) -> str:
+        return "fake"
 
-    def __init__(self, plans):
-        self.plans = plans
-        self.asked = []
+    def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+        raise NotImplementedError  # the app only calls the async methods
 
-    async def create(self, *, model, stream=False, **_):
-        self.asked.append(model)
-        plan = self.plans[model]
-        if plan is None:
+    async def _agenerate(self, messages, stop=None, run_manager=None, **kwargs):
+        self.asked.append(self.model_name)
+        if self.plan is None:
             raise APIConnectionError(request=httpx.Request("POST", "http://model.test"))
-        if not stream:
-            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="".join(plan)))])
+        return ChatResult(generations=[ChatGeneration(message=AIMessage("".join(self.plan)))])
 
-        async def parts():
-            for item in plan:
-                if isinstance(item, Exception):
-                    raise item
-                yield chunk(item)
+    async def _astream(self, messages, stop=None, run_manager=None, **kwargs):
+        self.asked.append(self.model_name)
+        if self.plan is None:
+            raise APIConnectionError(request=httpx.Request("POST", "http://model.test"))
+        for item in self.plan:
+            if isinstance(item, Exception):
+                raise item
+            yield ChatGenerationChunk(message=AIMessageChunk(item))
 
-        return parts()
 
+def llm_with(plans) -> tuple[LLM, SimpleNamespace]:
+    """An LLM whose chat models are fakes. `completions.asked` lists the models called, in order."""
+    llm, completions = LLM(), SimpleNamespace(asked=[], options=[])
 
-def llm_with(plans) -> tuple[LLM, FakeCompletions]:
-    llm, completions = LLM(), FakeCompletions(plans)
-    llm.client = SimpleNamespace(chat=SimpleNamespace(completions=completions))
+    def chat_model(model, **options):
+        completions.options.append(options)
+        return FakeChat(model_name=model, plan=plans[model], asked=completions.asked)
+
+    llm.chat_model = chat_model
     return llm, completions
 
 
@@ -100,3 +112,33 @@ async def test_guard_runs_on_its_own_model_when_one_is_set(monkeypatch):
     monkeypatch.setattr(settings, "guard_model", "penjaga")
     assert await llm.complete([{"role": "user", "content": "x"}]) == "YA"
     assert completions.asked == ["utama", "penjaga"]
+
+
+async def test_guard_asks_at_temperature_zero_with_a_token_cap():
+    llm, completions = llm_with({"utama": ["TIDAK"]})
+    await llm.complete([{"role": "user", "content": "x"}])
+    assert completions.options == [{"temperature": 0, "max_tokens": 1024}]
+
+
+async def test_rewrite_runs_on_the_guard_model_at_temperature_zero(monkeypatch):
+    monkeypatch.setattr(settings, "guard_model", "penjaga")
+    llm, completions = llm_with({"penjaga": ["Berapa lama garansi laptop?"]})
+    assert await llm.rewrite([{"role": "user", "content": "x"}]) == "Berapa lama garansi laptop?"
+    assert completions.asked == ["penjaga"]
+    assert completions.options == [{"temperature": 0, "max_tokens": 1024}]
+
+
+def test_token_cap_is_sent_as_max_tokens_which_ollama_reads():
+    """ChatOpenAI renames max_tokens to max_completion_tokens, which Ollama ignores."""
+    payload = LLM().chat_model("utama", temperature=0, max_tokens=1024)._get_request_payload("Halo")
+    assert payload["extra_body"] == {"max_tokens": 1024}
+    assert "max_completion_tokens" not in payload
+
+
+def test_embeddings_can_live_on_their_own_server(monkeypatch):
+    monkeypatch.setattr(settings, "embed_base_url", "http://embed.test/v1")
+    monkeypatch.setattr(settings, "embed_api_key", "kunci-embed")
+    embeddings = LLM().embeddings
+    assert embeddings.openai_api_base == "http://embed.test/v1"
+    assert embeddings.openai_api_key.get_secret_value() == "kunci-embed"
+    assert embeddings.check_embedding_ctx_length is False  # send text, not tiktoken ids a non-OpenAI server rejects
