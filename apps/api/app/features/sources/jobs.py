@@ -106,6 +106,25 @@ async def summary(session: AsyncSession = Depends(get_session)):
     return SummaryOut(waiting=waiting, running=running, failed=failed, done_24h=done_24h)
 
 
+@router.get("/jobs/activity")
+async def activity(session: AsyncSession = Depends(get_session)) -> dict[str, list[int]]:
+    """Finished attempts per hour over the last 24 hours, oldest hour first: the sparklines on the summary cards."""
+    this_hour = func.date_trunc("hour", func.now())
+    back = func.floor(func.extract("epoch", this_hour - func.date_trunc("hour", IndexAttempt.finished_at)) / 3600)
+    rows = await session.execute(
+        select(IndexAttempt.outcome, back, func.count())
+        .where(
+            IndexAttempt.outcome.in_(("succeeded", "failed")),
+            IndexAttempt.finished_at >= this_hour - timedelta(hours=23),
+        )
+        .group_by(IndexAttempt.outcome, back)
+    )
+    out = {"done": [0] * 24, "failed": [0] * 24}
+    for outcome, hours_ago, n in rows:
+        out["done" if outcome == "succeeded" else "failed"][23 - int(hours_ago)] += n
+    return out
+
+
 @router.post("/jobs/retry-failed", status_code=202)
 async def retry_failed(
     tasks: BackgroundTasks, session: AsyncSession = Depends(get_session), llm=Depends(get_llm)

@@ -27,3 +27,13 @@ export function duration(ms: number) {
   const s = Math.round(ms / 1000);
   return s % 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s / 60} min`;
 }
+
+const round = (n: number) => Math.round(n * 10) / 10;
+/** An SVG line through the values, w wide and h tall: the tallest value touches the top, zero sits on the floor. */
+export function spark(values: number[], w: number, h: number) {
+  const top = Math.max(...values) || 1;
+  const step = w / (values.length - 1);
+  return values
+    .map((v, i) => `${i ? "L" : "M"}${round(i * step)} ${round(h - (v / top) * h)}`)
+    .join("");
+}

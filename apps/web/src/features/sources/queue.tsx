@@ -1,13 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { RotateCw, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { HttpError } from "../../api";
 import { confirmAction } from "../shell/dialog";
 import { toast } from "../shell/toast";
 import { type Attempt, type Job, type JobState, cancelSource, retryFailed, useJobs } from "./api";
-import { useSourceActions } from "./detail";
-import { STAGES, duration, stageStates } from "./jobs";
+import { SourceDetail, useSourceActions } from "./detail";
+import { STAGES, duration, spark, stageStates } from "./jobs";
 import { MAX_ATTEMPTS, ago, count, ext, shortReason, when } from "./view";
 
 const TABS = [
@@ -31,7 +31,9 @@ const OUTCOME: Record<Attempt["outcome"], [tone: string, label: string]> = {
 export function Queue() {
   const [tab, setTab] = useState<JobState>("active");
   const jobs = useJobs(tab);
-  const [list, summary] = jobs.data ?? [[], undefined];
+  const [list, summary, activity] = jobs.data ?? [[], undefined, undefined];
+  const { open, tab: detailTab } = useSearch({ from: "/sources_/queue" });
+  const navigate = useNavigate();
   const busy = !!summary && summary.waiting + summary.running > 0;
   const now = useNow(busy);
   const queryClient = useQueryClient();
@@ -78,11 +80,12 @@ export function Queue() {
     await refresh();
   }
 
-  const cards: [string, number | undefined][] = [
-    ["Waiting", summary?.waiting],
-    ["Running", summary?.running],
-    ["Failed", summary?.failed],
-    ["Done (24h)", summary?.done_24h],
+  // Failed and Done carry the last 24 hours as a sparkline; Waiting and Running are only ever "now".
+  const cards: [label: string, n: number | undefined, note: string, line?: number[]][] = [
+    ["Waiting", summary?.waiting, "In line now"],
+    ["Running", summary?.running, "Being indexed now"],
+    ["Failed", summary?.failed, "Failures per hour, last 24 h", activity?.failed],
+    ["Done (24h)", summary?.done_24h, "Finished per hour, last 24 h", activity?.done],
   ];
 
   return (
@@ -95,10 +98,11 @@ export function Queue() {
           </span>
         </div>
         <dl className="stats">
-          {cards.map(([label, n]) => (
-            <div key={label}>
-              <dt className="mute sm">{label}</dt>
+          {cards.map(([label, n, note, line]) => (
+            <div key={label} className={line ? "has-line" : undefined}>
+              <dt>{label}</dt>
               <dd>{n ?? "—"}</dd>
+              {line ? <Spark values={line} label={note} /> : <span className="note">{note}</span>}
             </div>
           ))}
         </dl>
@@ -149,6 +153,14 @@ export function Queue() {
           </ul>
         </div>
       </div>
+      {open && (
+        <SourceDetail
+          key={open}
+          id={open}
+          tab={detailTab}
+          onClose={() => navigate({ to: "/sources/queue", search: {} })}
+        />
+      )}
     </section>
   );
 }
@@ -193,7 +205,7 @@ function JobRow({
     <li className="job">
       <span className="ext">{ext(j.name)}</span>
       <div>
-        <Link to="/sources" search={{ open: j.id }} className="name">
+        <Link to="/sources/queue" search={{ open: j.id }} className="name">
           <b>{j.name}</b>
         </Link>
         {(a || waiting) && <Steps attempt={a} />}
@@ -273,6 +285,24 @@ function AttemptItem({ a }: { a: Attempt }) {
       </dl>
       {a.error && <span className="st bad sm">{shortReason(a.error, "Something went wrong")}</span>}
     </li>
+  );
+}
+
+// 24 hourly counts as a soft area under a line, edge to edge along the bottom of the card.
+function Spark({ values, label }: { values: number[]; label: string }) {
+  const line = spark(values, 100, 32);
+  return (
+    <svg
+      className="spark"
+      viewBox="0 -2 100 36"
+      preserveAspectRatio="none"
+      role="img"
+      aria-label={label}
+    >
+      <title>{label}</title>
+      <path className="area" d={`${line}V34H0Z`} />
+      <path className="stroke" d={line} vectorEffect="non-scaling-stroke" />
+    </svg>
   );
 }
 

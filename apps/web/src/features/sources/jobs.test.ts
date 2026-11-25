@@ -1,6 +1,11 @@
 // Pure helpers behind the job monitor: where a job is in the pipeline, and how long things took.
 import { expect, it } from "vite-plus/test";
-import { STAGES, duration, stageStates } from "./jobs";
+import { STAGES, duration, spark, stageStates } from "./jobs";
+
+it("draws a sparkline: tallest value at the top, zero on the floor", () => {
+  expect(spark([0, 2, 1], 100, 20)).toBe("M0 20L50 0L100 10");
+  expect(spark([0, 0], 10, 4)).toBe("M0 4L10 4");
+});
 
 it("lists the pipeline stages in order", () => {
   expect(STAGES.map((s) => s.key)).toEqual(["extract", "chunk", "guard", "embed", "save"]);

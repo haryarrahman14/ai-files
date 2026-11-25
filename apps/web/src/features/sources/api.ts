@@ -57,6 +57,7 @@ export type Job = Pick<Source, "id" | "name" | "kind" | "status" | "error" | "cr
 };
 export type JobState = "active" | "failed" | "done";
 export type Summary = { waiting: number; running: number; failed: number; done_24h: number };
+export type Activity = { done: number[]; failed: number[] };
 
 export const cancelSource = (id: string) =>
   request<Source>(`${one(id)}/cancel`, { method: "POST" });
@@ -68,7 +69,11 @@ export const useJobs = (state: JobState) =>
   useQuery({
     queryKey: ["jobs", state],
     queryFn: () =>
-      Promise.all([request<Job[]>(`/jobs?state=${state}`), request<Summary>("/jobs/summary")]),
+      Promise.all([
+        request<Job[]>(`/jobs?state=${state}`),
+        request<Summary>("/jobs/summary"),
+        request<Activity>("/jobs/activity"),
+      ]),
     placeholderData: keepPreviousData,
     refetchInterval: (q) => {
       const summary = q.state.data?.[1];

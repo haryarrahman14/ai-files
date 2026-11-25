@@ -73,11 +73,14 @@ export function Shell({ children }: { children: ReactNode }) {
           <FolderOpen className="i" />
           <span className="lbl">Sources</span>
         </Link>
-        <Link to="/sources/queue" className="nav" data-go="queue">
-          <ListOrdered className="i" />
-          <span className="lbl">Queue</span>
-          {badge}
-        </Link>
+        {/* Queue belongs to Sources: it is where a document waits before it shows there */}
+        <div className="sub">
+          <Link to="/sources/queue" className="nav" data-go="queue">
+            <ListOrdered className="i" />
+            <span className="lbl">Queue</span>
+            {badge}
+          </Link>
+        </div>
         <div className="status">
           <i className="dot" />
           <span className="lbl">Model online</span>

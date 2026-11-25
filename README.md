@@ -188,6 +188,7 @@ Angle brackets in document text, file names, history and the question are replac
 | `DELETE` | `/sources/{id}` | Remove the source, its chunks and its file |
 | `GET` | `/jobs?state=active\|failed\|done` | Indexing jobs with their attempt history, newest attempt first |
 | `GET` | `/jobs/summary` | Counts: waiting, running, failed, done in the last 24 h |
+| `GET` | `/jobs/activity` | Finished attempts per hour over the last 24 h (`{done, failed}`, 24 numbers each) |
 | `POST` | `/jobs/retry-failed` | Put every failed job back in the queue (202, `{count}`) |
 | `POST` | `/rooms` | New room |
 | `GET` | `/rooms` | Rooms, most recent activity first, with a preview |
