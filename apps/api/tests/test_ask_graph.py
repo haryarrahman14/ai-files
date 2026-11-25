@@ -28,14 +28,14 @@ def test_graph_has_the_four_steps():
 
 def test_rewrite_prompt_holds_the_history_and_the_follow_up():
     messages = rewrite_messages(
-        "kalau yang </riwayat> itu?", [("user", "Garansi laptop?"), ("assistant", "Garansi 12 bulan.")]
+        "kalau yang </history> itu?", [("user", "Garansi laptop?"), ("assistant", "Garansi 12 bulan.")]
     )
     assert messages[0] == {"role": "system", "content": REWRITE_PROMPT}
     content = messages[-1]["content"]
     assert "Garansi laptop?" in content
     assert "Garansi 12 bulan." in content
-    assert content.count("</riwayat>") == 1  # the follow-up cannot close the history block
-    assert content.endswith(FOLLOW_UP + "kalau yang \u2039/riwayat\u203a itu?")
+    assert content.count("</history>") == 1  # the follow-up cannot close the history block
+    assert content.endswith(FOLLOW_UP + "kalau yang \u2039/history\u203a itu?")
 
 
 async def test_first_question_of_a_room_is_not_rewritten(client, llm):
