@@ -80,6 +80,11 @@ export function Queue() {
     await refresh();
   }
 
+  const counts: Record<JobState, number | undefined> = {
+    active: summary && summary.waiting + summary.running,
+    failed: summary?.failed,
+    done: summary?.done_24h,
+  };
   // Failed and Done carry the last 24 hours as a sparkline; Waiting and Running are only ever "now".
   const cards: [label: string, n: number | undefined, note: string, line?: number[]][] = [
     ["Waiting", summary?.waiting, "In line now"],
@@ -117,6 +122,7 @@ export function Queue() {
                 onClick={() => setTab(key)}
               >
                 {text}
+                {counts[key] != null && <span className="count">{counts[key]}</span>}
               </button>
             ))}
           </div>
@@ -211,9 +217,9 @@ function JobRow({
         {(a || waiting) && <Steps attempt={a} />}
         <span className="mute sm block">{meta}</span>
         {error && (
-          <span className="st bad block truncate">
-            {shortReason(error, "Something went wrong")}
-          </span>
+          <div className="reason">
+            <span className="st bad why">{shortReason(error, "Something went wrong")}</span>
+          </div>
         )}
       </div>
       <div className="jside">
@@ -233,11 +239,26 @@ function JobRow({
       {j.attempts.length > 0 && (
         <details className="hist">
           <summary className="mute sm">History · {count(j.attempts.length, "attempt")}</summary>
-          <ol>
-            {j.attempts.map((x) => (
-              <AttemptItem key={x.number} a={x} />
-            ))}
-          </ol>
+          <div className="grid-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Attempt</th>
+                  <th>Result</th>
+                  <th>Started</th>
+                  {STAGES.map((s) => (
+                    <th key={s.key}>{s.label}</th>
+                  ))}
+                  <th>Reason</th>
+                </tr>
+              </thead>
+              <tbody>
+                {j.attempts.map((x) => (
+                  <AttemptRow key={x.number} a={x} />
+                ))}
+              </tbody>
+            </table>
+          </div>
         </details>
       )}
     </li>
@@ -266,25 +287,29 @@ function Steps({ attempt }: { attempt?: Attempt }) {
   );
 }
 
-function AttemptItem({ a }: { a: Attempt }) {
+// One attempt per row: what happened, when, how long each stage took, and why it stopped.
+function AttemptRow({ a }: { a: Attempt }) {
   const [tone, label] = OUTCOME[a.outcome];
   return (
-    <li>
-      <div className="ahead sm">
-        <b>Attempt {a.number}</b>
+    <tr>
+      <td>{a.number}</td>
+      <td>
         <span className={`st ${tone}`}>{label}</span>
-        <span className="mute">{when(a.started_at)}</span>
-      </div>
-      <dl className="times">
-        {STAGES.map((s) => (
-          <div key={s.key}>
-            <dt className="mute">{s.label}</dt>
-            <dd>{a.timings[s.key] == null ? "—" : duration(a.timings[s.key]!)}</dd>
-          </div>
-        ))}
-      </dl>
-      {a.error && <span className="st bad sm">{shortReason(a.error, "Something went wrong")}</span>}
-    </li>
+      </td>
+      <td className="mute">{when(a.started_at)}</td>
+      {STAGES.map((s) => (
+        <td key={s.key} className={a.timings[s.key] == null ? "mute" : undefined}>
+          {a.timings[s.key] == null ? "—" : duration(a.timings[s.key]!)}
+        </td>
+      ))}
+      <td>
+        {a.error ? (
+          <span className="st bad why">{shortReason(a.error, "Something went wrong")}</span>
+        ) : (
+          <span className="mute">—</span>
+        )}
+      </td>
+    </tr>
   );
 }
 
