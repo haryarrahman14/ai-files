@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 API_ROOT = Path(__file__).resolve().parents[4]  # where `python -m app...` resolves
-EXTRACT_TIMEOUT = 120  # seconds; the OCR models alone take ~9 s to load
+EXTRACT_TIMEOUT = 120  # seconds; one OCR run, model load included, takes ~1 s
 PARSERS = asyncio.Semaphore(2)  # each parser is its own process (OCR loads its models); never more than two
 
 

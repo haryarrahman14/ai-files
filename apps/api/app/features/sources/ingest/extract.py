@@ -54,10 +54,10 @@ def _xlsx(path: Path) -> Pages:
 
 
 def _image(path: Path) -> Pages:
-    from rapidocr_onnxruntime import RapidOCR
+    from rapidocr import RapidOCR
 
-    result, _ = RapidOCR()(str(path))
-    return [(None, "\n".join(line[1] for line in result or []))]
+    # the default models ship inside the package (checked by sha256), so nothing is downloaded
+    return [(None, "\n".join(RapidOCR()(str(path)).txts or ()))]
 
 
 if __name__ == "__main__":
