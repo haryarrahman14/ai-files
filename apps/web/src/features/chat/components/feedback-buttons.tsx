@@ -1,9 +1,9 @@
 import { ThumbsDown, ThumbsUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Feedback } from "../types";
+import { action } from "./copy-button";
 
-const button =
-  "rounded-lg p-1 text-muted-foreground hover:bg-accent hover:text-foreground aria-pressed:text-foreground";
+const button = cn(action, "aria-pressed:text-foreground");
 
 // Thumbs up or down on an answer. The pressed one is the rating it has; pressing the other one changes it.
 export function FeedbackButtons({
