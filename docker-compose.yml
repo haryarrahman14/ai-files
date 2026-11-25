@@ -1,7 +1,9 @@
 # Local development only: default credentials, so every published port is bound to 127.0.0.1, never to the LAN.
 services:
+  # Every container has a memory cap: Postgres 1 GB, the Langfuse profile about 4 GB in total.
   postgres:
     image: pgvector/pgvector:pg17
+    mem_limit: 1g
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -22,6 +24,7 @@ services:
   langfuse-web:
     profiles: [langfuse]
     image: langfuse/langfuse:4
+    mem_limit: 1g
     restart: unless-stopped
     depends_on: &langfuse-depends-on
       langfuse-postgres: { condition: service_healthy }
@@ -78,6 +81,7 @@ services:
   langfuse-worker:
     profiles: [langfuse]
     image: langfuse/langfuse-worker:4
+    mem_limit: 768m
     restart: unless-stopped
     depends_on: *langfuse-depends-on
     environment: *langfuse-env
@@ -85,6 +89,7 @@ services:
   langfuse-postgres:
     profiles: [langfuse]
     image: postgres:17
+    mem_limit: 512m
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
@@ -99,6 +104,7 @@ services:
   langfuse-clickhouse:
     profiles: [langfuse]
     image: clickhouse/clickhouse-server:26.3.62.3
+    mem_limit: 1g
     restart: unless-stopped
     user: "101:101"
     environment:
@@ -116,6 +122,7 @@ services:
   langfuse-redis:
     profiles: [langfuse]
     image: redis:7
+    mem_limit: 256m
     restart: unless-stopped
     command: --requirepass ${LANGFUSE_REDIS_PASSWORD:-} --maxmemory-policy noeviction
     volumes: [langfuse_redis:/data]
@@ -127,6 +134,7 @@ services:
   langfuse-minio:
     profiles: [langfuse]
     image: cgr.dev/chainguard/minio
+    mem_limit: 384m
     restart: unless-stopped
     entrypoint: sh
     command: -c 'mkdir -p /data/langfuse && minio server --address ":9000" /data'

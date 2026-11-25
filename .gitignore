@@ -12,3 +12,4 @@ uploads/
 models/
 .claude/worktrees/
 .backup-before-demo/
+.demo/

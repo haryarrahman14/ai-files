@@ -54,6 +54,14 @@ def rrf(rankings: list[list], k: int = 60) -> list:
     return sorted(scores, key=scores.__getitem__, reverse=True)
 
 
+def with_nearest(ranked: list, nearest, top_k: int) -> list:
+    """The first `top_k` of a ranking, with `nearest` guaranteed a place. Fusion favours chunks found by both
+    searches, so a table row that is the closest match as a vector can fuse below prose that merely shares
+    words with the question; the model must still see it."""
+    top = ranked[:top_k]
+    return top if nearest is None or nearest in top else [*top[: top_k - 1], nearest]
+
+
 def _chunks(collection: str | None = None):
     query = (
         select(Chunk.id, Chunk.source_id, Source.name, Chunk.page, Chunk.text)
@@ -113,7 +121,8 @@ async def search(session: AsyncSession, llm, question: str, collection: str | No
     keep = {row.id for row in exact} | (close | {row.id for row in keyword[:TOP_K]} if close else set())
     rankings = [[r.id for r in by_vector], [r.id for r in keyword], [r.id for r in exact]]
     scores = rrf_scores(rankings)
-    best = [rows[i] for i in rrf(rankings) if i in keep][:TOP_K]
+    nearest = by_vector[0].id if close else None  # the chunk that made the question answerable
+    best = [rows[i] for i in with_nearest([i for i in rrf(rankings) if i in keep], nearest, TOP_K)]
     return [Hit(r.id, r.source_id, r.name, r.page, r.text, scores[r.id], similarities.get(r.id)) for r in best]
 
 
