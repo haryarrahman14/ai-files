@@ -1183,37 +1183,39 @@
     font-size: 13px;
   }
   .steps {
+    max-width: 420px;
+    margin: 10px 0 8px;
+  }
+  .steps .cap {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .steps .cap.failed {
+    color: var(--bad);
+  }
+  .steps ol {
     list-style: none;
     display: flex;
     gap: 4px;
-    max-width: 420px;
-    margin: 8px 0 4px;
+    margin: 6px 0 0;
     padding: 0;
   }
   .steps li {
     flex: 1;
-    min-width: 0;
-    padding-top: 5px;
-    border-top: 3px solid var(--card2);
-    font-size: 11px;
-    color: var(--mute);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--card2);
   }
-  .steps .done {
-    border-color: var(--ok);
+  .steps li.done {
+    background: var(--ok);
   }
-  .steps .current {
-    border-color: var(--accent);
-    color: var(--text);
-    font-weight: 600;
+  .steps li.current {
+    background: var(--accent);
     animation: blink 1.6s infinite;
   }
-  .steps .failed {
-    border-color: var(--bad);
-    color: var(--bad);
-    font-weight: 600;
+  .steps li.failed {
+    background: var(--bad);
   }
   .hist {
     grid-column: 2 / -1;
@@ -1230,24 +1232,35 @@
     padding: 8px 0 0;
   }
   .hist li {
-    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px;
     border-radius: 12px;
     background: var(--card);
+  }
+  .ahead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
   }
   .files .hist b {
     display: inline;
   }
+  /* stage times line up in five columns, like the bars above */
   .times {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 14px;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    max-width: 420px;
   }
-  .files .times div {
-    flex: none;
-    display: flex;
-    gap: 5px;
+  .times dt {
+    font-size: 11px;
   }
   .times dd {
+    font-size: 13px;
+    white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
   .cards {

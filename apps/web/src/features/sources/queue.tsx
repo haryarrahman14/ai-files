@@ -196,8 +196,8 @@ function JobRow({
         <Link to="/sources" search={{ open: j.id }} className="name">
           <b>{j.name}</b>
         </Link>
-        <span className="mute sm block">{meta}</span>
         {(a || waiting) && <Steps attempt={a} />}
+        <span className="mute sm block">{meta}</span>
         {error && (
           <span className="st bad block truncate">
             {shortReason(error, "Something went wrong")}
@@ -234,14 +234,23 @@ function JobRow({
 
 function Steps({ attempt }: { attempt?: Attempt }) {
   const states = attempt ? stageStates(attempt) : STAGES.map(() => "todo");
+  // one caption says where the job is; the bars only show it
+  const at = states.findIndex((s) => s === "current" || s === "failed");
+  const caption =
+    attempt?.stage === "done"
+      ? "All steps done"
+      : at < 0
+        ? "Not started"
+        : `${STAGES[at].label} · step ${at + 1} of ${STAGES.length}`;
   return (
-    <ol className="steps" aria-label="Stages">
-      {STAGES.map((s, i) => (
-        <li key={s.key} className={states[i]}>
-          {s.label}
-        </li>
-      ))}
-    </ol>
+    <div className="steps">
+      <span className={`cap ${states[at] ?? ""}`}>{caption}</span>
+      <ol aria-hidden>
+        {states.map((state, i) => (
+          <li key={i} className={state} />
+        ))}
+      </ol>
+    </div>
   );
 }
 
@@ -249,15 +258,16 @@ function AttemptItem({ a }: { a: Attempt }) {
   const [tone, label] = OUTCOME[a.outcome];
   return (
     <li>
-      <div className="sm">
-        <b>Attempt {a.number}</b> <span className={`st ${tone}`}>{label}</span>{" "}
+      <div className="ahead sm">
+        <b>Attempt {a.number}</b>
+        <span className={`st ${tone}`}>{label}</span>
         <span className="mute">{when(a.started_at)}</span>
       </div>
-      <dl className="times sm">
-        {STAGES.filter((s) => a.timings[s.key] != null).map((s) => (
+      <dl className="times">
+        {STAGES.map((s) => (
           <div key={s.key}>
             <dt className="mute">{s.label}</dt>
-            <dd>{duration(a.timings[s.key]!)}</dd>
+            <dd>{a.timings[s.key] == null ? "—" : duration(a.timings[s.key]!)}</dd>
           </div>
         ))}
       </dl>
