@@ -7,7 +7,7 @@ import { createRoom } from "@/features/chat/api/requests";
 export const Route = createFileRoute("/")({
   ssr: false,
   loader: async ({ context: { queryClient } }) => {
-    const [latest] = await queryClient.fetchQuery({ ...roomsQuery, staleTime: 0 });
+    const [latest] = await queryClient.query({ ...roomsQuery, staleTime: 0 });
     const room = latest ?? (await createRoom());
     if (!latest) await queryClient.invalidateQueries({ queryKey: roomKeys.all });
     throw redirect({ to: "/chat/$roomId", params: { roomId: room.id }, replace: true });

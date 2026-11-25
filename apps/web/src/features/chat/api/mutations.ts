@@ -31,7 +31,7 @@ export function useDeleteRoom() {
     mutationFn: async (id: string) => {
       await deleteRoom(id);
       queryClient.removeQueries({ queryKey: messageKeys.room(id) });
-      return queryClient.fetchQuery({ ...roomsQuery, staleTime: 0 });
+      return queryClient.query({ ...roomsQuery, staleTime: 0 });
     },
   });
 }
