@@ -143,6 +143,12 @@
       transform: translateY(8px);
     }
   }
+  @keyframes drop {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
   @keyframes flow {
     to {
       transform: translateX(-50%);
@@ -496,13 +502,26 @@
   }
   /* rows split by hairlines; the open room is lifted onto a white panel */
   .room {
+    position: relative;
     display: flex;
     align-items: center;
     width: 100%;
     border-radius: 12px;
   }
-  .room + .room {
-    box-shadow: 0 -1px 0 var(--line);
+  /* a straight hairline between rows, inset from the rounded corners; gone next to a lifted row */
+  .room + .room::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 12px;
+    right: 12px;
+    border-top: 1px solid var(--line);
+  }
+  .room.on::before,
+  .room.on + .room::before,
+  .room:hover::before,
+  .room:hover + .room::before {
+    display: none;
   }
   .room > a {
     flex: 1;
@@ -512,19 +531,11 @@
     gap: 11px;
     padding: 10px 4px 10px 12px;
   }
-  .room > a > .i {
-    width: 17px;
-    height: 17px;
-    color: var(--mute);
-  }
   .room > a > div {
     min-width: 0;
   }
   .room:hover {
     background: var(--tint);
-  }
-  .room.on + .room {
-    box-shadow: none;
   }
   .room.on {
     background: var(--raised);
@@ -1265,7 +1276,7 @@
     min-height: 0;
     overflow: auto;
     padding: 6px 6px 20px;
-    margin: -6px -6px 0;
+    margin: 0 -6px; /* side room for focus rings and frames; never up into the toolbar */
   }
   .scroll .files {
     overflow: visible;
@@ -1618,7 +1629,7 @@
 
   /* Toasts: a popover, so they stay above an open dialog. */
   .toasts {
-    inset: auto 0 92px; /* clear of the chat composer */
+    inset: 16px 0 auto; /* top centre, newest under the last one */
     margin: 0 auto;
     padding: 0;
     border: 0;
@@ -1643,7 +1654,7 @@
     box-shadow:
       var(--edge),
       0 12px 32px rgba(14, 18, 48, 0.18);
-    animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: drop 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   .toast i {
     width: 7px;

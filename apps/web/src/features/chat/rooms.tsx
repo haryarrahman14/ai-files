@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Ellipsis, MessagesSquare, Pencil, Plus, Trash } from "lucide-react";
+import { Ellipsis, Pencil, Plus, Trash } from "lucide-react";
 import { useId, useState } from "react";
 import { confirmAction, Dialog } from "../shell/dialog";
 import { toast } from "../shell/toast";
@@ -40,7 +40,6 @@ export function Rooms({ roomId }: { roomId: string }) {
       {rooms.map((r) => (
         <div key={r.id} className={r.id === roomId ? "room on" : "room"}>
           <Link to="/chat/$roomId" params={{ roomId: r.id }}>
-            <MessagesSquare className="i" />
             <div>
               <b>{r.title}</b>
               <span>{r.preview}</span>
