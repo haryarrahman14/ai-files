@@ -3,8 +3,8 @@ export type Hit = { kind: "page" | "room" | "doc"; label: string; to: string };
 
 const PAGES: Hit[] = [
   { kind: "page", label: "Chat", to: "/" },
-  { kind: "page", label: "Sources", to: "/sources" },
-  { kind: "page", label: "Queue", to: "/sources/queue" },
+  { kind: "page", label: "Sources / Files", to: "/sources" },
+  { kind: "page", label: "Sources / Queue", to: "/sources/queue" },
 ];
 const LIMIT = 12;
 

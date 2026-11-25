@@ -1,5 +1,6 @@
 import { Link, useParams, useRouterState } from "@tanstack/react-router";
 import {
+  Files,
   FolderOpen,
   ListOrdered,
   MessagesSquare,
@@ -69,12 +70,16 @@ export function Shell({ children }: { children: ReactNode }) {
           <MessagesSquare className="i" />
           <span className="lbl">Chat</span>
         </Link>
-        <Link to="/sources" className="nav" data-go="sources">
+        {/* Sources is a group, like a folder in the sidebar: its files, and the queue they wait in first */}
+        <div className="group">
           <FolderOpen className="i" />
           <span className="lbl">Sources</span>
-        </Link>
-        {/* Queue belongs to Sources: it is where a document waits before it shows there */}
+        </div>
         <div className="sub">
+          <Link to="/sources" className="nav" data-go="sources">
+            <Files className="i" />
+            <span className="lbl">Files</span>
+          </Link>
           <Link to="/sources/queue" className="nav" data-go="queue">
             <ListOrdered className="i" />
             <span className="lbl">Queue</span>
@@ -112,7 +117,9 @@ export function Shell({ children }: { children: ReactNode }) {
                 Sources / <b>Queue</b>
               </>
             ) : (
-              <b>Sources</b>
+              <>
+                Sources / <b>Files</b>
+              </>
             )}
           </span>
           <button className="search" onClick={() => setSearching(true)}>

@@ -126,7 +126,7 @@ export function Sources() {
     <section id="sources">
       <div className="wrap">
         <div className="head">
-          <h1>Sources</h1>
+          <h1>Files</h1>
           <span className="mute sm">
             {indexed.length} indexed · {count(chunks, "chunk")}
           </span>

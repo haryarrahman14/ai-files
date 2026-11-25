@@ -312,6 +312,22 @@
       0 1px 0 rgba(0, 0, 0, 0.7),
       0 8px 18px rgba(0, 0, 0, 0.55);
   }
+  /* a group heading: not a page itself, it names the pages under it */
+  .group {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 9px 12px;
+    font-weight: 500;
+    color: var(--s-mute);
+  }
+  .app[data-page="sources"] .group,
+  .app[data-page="queue"] .group {
+    color: var(--s-text);
+  }
+  .app[data-side="closed"] .group {
+    display: none;
+  }
   /* a sub-page sits under its parent on a thin guide line, without its own icon while the sidebar is open */
   .sub {
     margin: 2px 0 2px 21px;
