@@ -1,0 +1,6 @@
+{
+  // The API's Python lives in apps/api/.venv (made by `uv sync`); the editor opens the monorepo root.
+  "python.defaultInterpreterPath": "${workspaceFolder}/apps/api/.venv/bin/python",
+  // Same import roots as pytest (apps/api/pyproject.toml): `app.*` from apps/api, test helpers from apps/api/tests.
+  "python.analysis.extraPaths": ["${workspaceFolder}/apps/api", "${workspaceFolder}/apps/api/tests"]
+}
