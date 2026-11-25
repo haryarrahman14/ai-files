@@ -53,14 +53,20 @@ async def extract_isolated(path: Path, kind: str) -> list[tuple[int | None, str]
     """A hostile file can hang or crash only this child process, which is killed at the timeout."""
     # ponytail: no memory cap on the parser process; add setrlimit if hostile uploads become a real risk
     async with PARSERS:
-        return await _run_parser(path, kind)
+        return [(page, text) for page, text in json.loads(await _run_parser("extract", path, kind))]
 
 
-async def _run_parser(path: Path, kind: str) -> list[tuple[int | None, str]]:
+async def preview_isolated(path: Path, kind: str) -> str:
+    """The HTML preview of a Word or Excel file, built in its own killable process like extraction."""
+    async with PARSERS:
+        return (await _run_parser("preview", path, kind)).decode()
+
+
+async def _run_parser(module: str, path: Path, kind: str) -> bytes:
     proc = await asyncio.create_subprocess_exec(
         sys.executable,
         "-m",
-        "app.features.sources.extract",
+        f"app.features.sources.{module}",
         str(path),
         kind,
         cwd=API_ROOT,
@@ -76,7 +82,7 @@ async def _run_parser(path: Path, kind: str) -> list[tuple[int | None, str]]:
         raise
     if proc.returncode:
         raise ExtractFailed(err.decode(errors="replace")[-1000:])
-    return [(page, text) for page, text in json.loads(out)]
+    return out
 
 
 async def run_pending(llm) -> None:

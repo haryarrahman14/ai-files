@@ -1,6 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 
-// A quiet note after an action: `toast("Dokumen dihapus")`, or `toast("Gagal menghapus", "bad")`.
+// A quiet note after an action: `toast("Document deleted")`, or `toast("Couldn't delete", "bad")`.
 type Toast = { id: number; text: string; tone: "ok" | "bad" };
 let toasts: Toast[] = [];
 let nextId = 0;

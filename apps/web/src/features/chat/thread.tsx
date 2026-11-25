@@ -4,20 +4,21 @@ import { ArrowUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { HttpError } from "../../api";
 import { useSources } from "../sources/api";
+import { count } from "../sources/view";
 import { type ChatMessage, type Citation, listMessages, postMessage } from "./api";
 import { Message } from "./message";
 import { RoomChips, useRooms } from "./rooms";
 import { readEvents } from "./stream";
 
 const FAILURES: Record<number, string> = {
-  404: "Room ini tidak ditemukan.",
-  422: "Pesan tidak bisa diproses. Coba tulis ulang dengan lebih singkat.",
-  429: "Terlalu banyak pesan. Tunggu sebentar, lalu coba lagi.",
-  503: "Model sedang tidak tersedia. Coba lagi sebentar lagi.",
+  404: "This room no longer exists.",
+  422: "Couldn't process that message. Try a shorter one.",
+  429: "Too many messages. Wait a moment, then try again.",
+  503: "The model is unavailable. Try again shortly.",
 };
 const failure = (status = 0) => ({
-  tag: "Gagal",
-  content: FAILURES[status] ?? "Tidak bisa terhubung ke server. Coba lagi.",
+  tag: "Failed",
+  content: FAILURES[status] ?? "Can't reach the server. Try again.",
   citations: [],
 });
 
@@ -57,7 +58,7 @@ export function Thread({ roomId }: { roomId: string }) {
     setBusy(true);
     let text = "";
     // A stream that ends without `done` (model failure mid-answer) keeps what arrived and says it was cut off.
-    const cut = () => patch(text ? { tag: "Jawaban terputus, coba lagi" } : failure());
+    const cut = () => patch(text ? { tag: "Answer cut off, try again" } : failure());
     try {
       const res = await postMessage(roomId, content);
       if (!res.ok || !res.body) return patch(failure(res.status));
@@ -82,7 +83,9 @@ export function Thread({ roomId }: { roomId: string }) {
     <div className="thread">
       <div className="head">
         <h1>{room?.title ?? "Chat"}</h1>
-        {indexed != null && <span className="mute sm">Dijawab dari {indexed} dokumen</span>}
+        {indexed != null && (
+          <span className="mute sm">Answering from {count(indexed, "document")}</span>
+        )}
       </div>
       <RoomChips roomId={roomId} />
       <div className="msgs" ref={list}>
@@ -94,7 +97,7 @@ export function Thread({ roomId }: { roomId: string }) {
         )}
         {messages.data?.map((m, i, all) =>
           busy && i === all.length - 1 && !m.content ? (
-            <div key={m.id} className="msg bot typing" aria-label="Sedang mengetik">
+            <div key={m.id} className="msg bot typing" aria-label="Typing">
               <i />
               <i />
               <i />
@@ -116,11 +119,11 @@ export function Thread({ roomId }: { roomId: string }) {
         <div className="composer">
           <input
             name="content"
-            aria-label="Tulis pesan"
-            placeholder="Tulis pesan…"
+            aria-label="Message"
+            placeholder="Write a message…"
             autoComplete="off"
           />
-          <button className="send" aria-label="Kirim" disabled={busy}>
+          <button className="send" aria-label="Send" disabled={busy}>
             <ArrowUp className="i" />
           </button>
         </div>

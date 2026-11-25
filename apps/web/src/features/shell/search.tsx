@@ -7,7 +7,7 @@ import { Dialog } from "./dialog";
 import { searchAll } from "./palette";
 
 const ICON = { page: LayoutList, room: MessagesSquare, doc: FileText };
-const KIND = { page: "Halaman", room: "Room", doc: "Dokumen" };
+const KIND = { page: "Page", room: "Room", doc: "Document" };
 
 // The ⌘K palette: type, move with the arrow keys, Enter to go, Escape to close.
 export function Palette({ onClose }: { onClose: () => void }) {
@@ -22,13 +22,13 @@ export function Palette({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Dialog label="Cari" className="palette" onClose={onClose}>
+    <Dialog label="Search" className="palette" onClose={onClose}>
       <label className="field">
         <Search className="i" />
         <input
           autoFocus
-          placeholder="Cari room atau dokumen"
-          aria-label="Cari room atau dokumen"
+          placeholder="Search rooms or documents"
+          aria-label="Search rooms or documents"
           role="combobox"
           aria-expanded
           aria-controls="palette-hits"
@@ -52,7 +52,7 @@ export function Palette({ onClose }: { onClose: () => void }) {
         />
       </label>
       {hits.length === 0 ? (
-        <p className="mute sm none">Tidak ada yang cocok</p>
+        <p className="mute sm none">Nothing matches</p>
       ) : (
         <ul id="palette-hits" role="listbox" className="hits">
           {hits.map((hit, i) => {

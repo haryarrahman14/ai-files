@@ -1,4 +1,4 @@
-"""Sources: upload, list, detail, chunks, the original file, reindex, delete."""
+"""Sources: upload, list, detail, chunks, the original file, its preview, reindex, delete."""
 
 import asyncio
 import hashlib
@@ -8,14 +8,14 @@ from datetime import datetime
 from urllib.parse import quote
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.features.sources.models import Chunk, Source
-from app.features.sources.service import run_pending, store
+from app.features.sources.service import ExtractFailed, preview_isolated, run_pending, store
 from app.features.sources.validation import IMAGE_FORMATS, RejectedFile, sniff
 from app.platform.config import settings
 from app.platform.db import get_session
@@ -56,6 +56,10 @@ FILE_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; "
     "plugin-types application/pdf",
+}
+PREVIEW_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "sandbox; default-src 'none'; style-src 'unsafe-inline'",
 }
 
 
@@ -114,13 +118,18 @@ async def list_chunks(source_id: uuid.UUID, session: AsyncSession = Depends(get_
     return (await session.scalars(select(Chunk).where(Chunk.source_id == source_id).order_by(Chunk.id))).all()
 
 
+def stored_file(source: Source):
+    path = settings.upload_dir / source.stored_as
+    if not path.is_file():
+        raise HTTPException(404, "The stored file is missing.")
+    return path
+
+
 @router.get("/{source_id}/file")
 async def source_file(source_id: uuid.UUID, download: bool = False, session: AsyncSession = Depends(get_session)):
     """The stored original, never a path from the request. Word and Excel always download."""
     source = await get_source(source_id, session)
-    path = settings.upload_dir / source.stored_as
-    if not path.is_file():
-        raise HTTPException(404, "The stored file is missing.")
+    path = stored_file(source)
     ext = source.name[source.name.rfind(".") :].lower()  # the upload gate checked it against KINDS
     if source.kind == "image":  # stored re-encoded in the format its extension names
         media_type = f"image/{IMAGE_FORMATS[ext].lower()}"
@@ -131,6 +140,19 @@ async def source_file(source_id: uuid.UUID, download: bool = False, session: Asy
     kind = "inline" if source.kind in ("pdf", "image") and not download else "attachment"
     disposition = f"{kind}; filename=\"{fallback}\"; filename*=UTF-8''{quote(source.name, safe='')}"
     return FileResponse(path, media_type=media_type, headers={**FILE_HEADERS, "Content-Disposition": disposition})
+
+
+@router.get("/{source_id}/preview", response_class=HTMLResponse)
+async def source_preview(source_id: uuid.UUID, session: AsyncSession = Depends(get_session)):
+    """Word and Excel as a plain, escaped HTML page, built in a child process; nothing from the file runs."""
+    source = await get_source(source_id, session)
+    if source.kind not in OFFICE_TYPES:
+        raise HTTPException(404, "There is no preview for this kind of file.")
+    try:
+        html = await preview_isolated(stored_file(source), source.kind)
+    except (ExtractFailed, TimeoutError):
+        raise HTTPException(422, "This file could not be shown.") from None
+    return HTMLResponse(html, headers=PREVIEW_HEADERS)
 
 
 @router.post("/{source_id}/reindex", status_code=202, response_model=SourceOut)

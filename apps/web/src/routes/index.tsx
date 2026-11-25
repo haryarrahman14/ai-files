@@ -13,8 +13,8 @@ export const Route = createFileRoute("/")({
     <section>
       <div className="wrap">
         <div className="head">
-          <h1>Server tidak terjangkau</h1>
-          <span className="mute sm">Coba muat ulang halaman sebentar lagi.</span>
+          <h1>Can't reach the server</h1>
+          <span className="mute sm">Reload the page in a moment.</span>
         </div>
       </div>
     </section>

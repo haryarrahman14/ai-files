@@ -18,7 +18,7 @@ flowchart LR
 | Documents | PDF, Word (.docx), Excel (.xlsx), PNG / JPEG / WebP (read with OCR), up to 20 MB |
 | Answers | Streamed, with the source documents shown under each answer |
 | Outside the documents | A fixed "not found" reply; the model is not called |
-| Tests | 124 backend, 15 frontend, 13 red-team cases against the real model |
+| Tests | 127 backend, 26 frontend, 13 red-team cases against the real model |
 
 ## Run it
 
@@ -181,6 +181,7 @@ Angle brackets in document text, file names, history and the question are replac
 | `GET` | `/sources/{id}` | One source |
 | `GET` | `/sources/{id}/chunks` | Its extracted chunks, in order |
 | `GET` | `/sources/{id}/file` | The stored original: PDF and images inline in a sandbox, Word and Excel (or `?download=1`) as a download |
+| `GET` | `/sources/{id}/preview` | Word and Excel as a plain HTML page (escaped text, at most 500 rows a sheet), built in a child process and served in a sandbox |
 | `POST` | `/sources/{id}/reindex` | Delete its chunks and index the stored file again (202) |
 | `DELETE` | `/sources/{id}` | Remove the source, its chunks and its file |
 | `POST` | `/rooms` | New room |
@@ -239,7 +240,7 @@ erDiagram
 
 | Threat | What stops it |
 |---|---|
-| Hostile file | Content validation, size caps, parser in a killable child process, no macro or formula ever runs, stored files are served back only with `nosniff` and a sandbox CSP (Word and Excel as downloads) |
+| Hostile file | Content validation, size caps, parser in a killable child process, no macro or formula ever runs, stored files and Word/Excel previews are served only with `nosniff` and a sandbox CSP |
 | Instruction typed by the user | Fixed system prompt, the model has no tools, off-topic messages never reach the model |
 | Instruction planted in a document | Upload guard on a separate model, delimited documents block, links stripped |
 | Fake citations | Citations are built from retrieval results only |
@@ -285,7 +286,7 @@ uv run python tools/compare_models.py --base-url "$LLM_BASE_URL" --key-env LLM_A
 apps/api/app/
   main.py                      app, startup, CORS, origin check
   platform/                    config, db, llm (chat, fallback, guard, embeddings)
-  features/sources/            router, service, validation, extract, chunking, guard, models
+  features/sources/            router, service, validation, extract, preview, chunking, guard, models
   features/chat/               router, retrieval, prompt, models
   features/health/             router
 apps/api/migrations/           Alembic (async), one file per schema change

@@ -14,7 +14,7 @@ const room = (id: string) => `/rooms/${encodeURIComponent(id)}`;
 
 // The server sends no title until the room's first message.
 type RoomOut = Omit<Room, "title"> & { title: string | null };
-const titled = (r: RoomOut): Room => ({ ...r, title: r.title ?? "Room baru" });
+const titled = (r: RoomOut): Room => ({ ...r, title: r.title ?? "New room" });
 export const listRooms = () => request<RoomOut[]>("/rooms").then((rooms) => rooms.map(titled));
 export const createRoom = () => request<RoomOut>("/rooms", { method: "POST" }).then(titled);
 export const renameRoom = (id: string, title: string) =>

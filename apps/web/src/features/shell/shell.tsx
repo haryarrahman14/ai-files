@@ -49,7 +49,7 @@ export function Shell({ children }: { children: ReactNode }) {
     return () => removeEventListener("keydown", onKey);
   }, []);
   const badge = waiting > 0 && (
-    <span className="badge" aria-label={`${waiting} di antrean`}>
+    <span className="badge" aria-label={`${waiting} in the queue`}>
       {waiting}
     </span>
   );
@@ -75,12 +75,12 @@ export function Shell({ children }: { children: ReactNode }) {
         </Link>
         <Link to="/sources/queue" className="nav" data-go="queue">
           <ListOrdered className="i" />
-          <span className="lbl">Antrean</span>
+          <span className="lbl">Queue</span>
           {badge}
         </Link>
         <div className="status">
           <i className="dot" />
-          <span className="lbl">Model aktif</span>
+          <span className="lbl">Model online</span>
         </div>
       </aside>
 
@@ -93,7 +93,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <button
             className="ib"
             id="collapse"
-            aria-label="Buka atau tutup sidebar"
+            aria-label="Toggle sidebar"
             aria-expanded={open}
             onClick={() => setOpen(!open)}
           >
@@ -106,7 +106,7 @@ export function Shell({ children }: { children: ReactNode }) {
               </>
             ) : page === "queue" ? (
               <>
-                Sources / <b>Antrean</b>
+                Sources / <b>Queue</b>
               </>
             ) : (
               <b>Sources</b>
@@ -114,12 +114,12 @@ export function Shell({ children }: { children: ReactNode }) {
           </span>
           <button className="search" onClick={() => setSearching(true)}>
             <Search className="i" />
-            Cari room atau dokumen<kbd>⌘K</kbd>
+            Search rooms or documents<kbd>⌘K</kbd>
           </button>
-          <button className="ib tsearch" aria-label="Cari" onClick={() => setSearching(true)}>
+          <button className="ib tsearch" aria-label="Search" onClick={() => setSearching(true)}>
             <Search className="i" />
           </button>
-          <button className="ib" aria-label="Ganti mode terang atau gelap" onClick={switchTheme}>
+          <button className="ib" aria-label="Toggle light or dark mode" onClick={switchTheme}>
             <Moon className="i i-moon" />
             <Sun className="i i-sun" />
           </button>
@@ -129,7 +129,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <Link to="/sources" className="tnav" data-go="sources" aria-label="Sources">
             <FolderOpen className="i" />
           </Link>
-          <Link to="/sources/queue" className="tnav" data-go="queue" aria-label="Antrean">
+          <Link to="/sources/queue" className="tnav" data-go="queue" aria-label="Queue">
             <ListOrdered className="i" />
             {badge}
           </Link>

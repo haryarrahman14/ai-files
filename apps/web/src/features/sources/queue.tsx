@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useSources } from "./api";
 import { useSourceActions } from "./detail";
-import { MAX_ATTEMPTS, STATUS, ago, ext, indonesian, queueOf } from "./view";
+import { MAX_ATTEMPTS, STATUS, ago, ext, queueOf, shortReason } from "./view";
 
 // What is waiting to be indexed or has failed. useSources polls while anything is indexing.
 export function Queue() {
@@ -13,13 +13,13 @@ export function Queue() {
     <section id="sources">
       <div className="wrap">
         <div className="head">
-          <h1>Antrean</h1>
-          <span className="mute sm">Dokumen yang sedang diproses atau gagal</span>
+          <h1>Queue</h1>
+          <span className="mute sm">Documents being processed or that failed</span>
         </div>
         {sources.isSuccess && queue.length === 0 && (
           <div className="empty">
-            <strong>Antrean kosong</strong>
-            <span className="mute sm">Semua dokumen sudah terindeks.</span>
+            <strong>Queue is empty</strong>
+            <span className="mute sm">Every document is indexed.</span>
           </div>
         )}
         <ul className="files scroll">
@@ -33,23 +33,21 @@ export function Queue() {
                   <div>
                     <b>{s.name}</b>
                     <span className="mute sm">
-                      {waiting
-                        ? "Menunggu giliran"
-                        : `percobaan ${s.attempts} dari ${MAX_ATTEMPTS}`}
+                      {waiting ? "Waiting its turn" : `attempt ${s.attempts} of ${MAX_ATTEMPTS}`}
                       {" · "}
                       {ago(s.created_at)}
                     </span>
                     {s.status === "failed" && (
                       <span className="st bad block truncate">
-                        {indonesian(s.error ?? "", "File gagal dibaca")}
+                        {shortReason(s.error ?? "", "Couldn't read the file")}
                       </span>
                     )}
                   </div>
-                  <span className={`st ${tone}`}>{waiting ? "Menunggu" : label}</span>
+                  <span className={`st ${tone}`}>{waiting ? "Waiting" : label}</span>
                 </Link>
                 {s.status === "failed" && (
                   <button className="btn soft" onClick={() => actions.reindex(s)}>
-                    Coba lagi
+                    Retry
                   </button>
                 )}
               </li>

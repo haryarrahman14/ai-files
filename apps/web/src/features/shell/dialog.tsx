@@ -79,7 +79,7 @@ export function ConfirmHost() {
         <div className="acts">
           {/* focus starts on the safe choice */}
           <button type="button" className="btn soft" autoFocus onClick={() => answer(false)}>
-            Batal
+            Cancel
           </button>
           <button className="btn danger">{current.confirm}</button>
         </div>

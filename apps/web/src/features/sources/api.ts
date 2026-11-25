@@ -25,6 +25,7 @@ export const reindexSource = (id: string) =>
 export const deleteSource = (id: string) => request<void>(one(id), { method: "DELETE" });
 export const fileUrl = (id: string, download = false) =>
   `${API}${one(id)}/file${download ? "?download=1" : ""}`;
+export const previewUrl = (id: string) => `${API}${one(id)}/preview`;
 export function uploadSource(file: File) {
   const body = new FormData();
   body.append("file", file);

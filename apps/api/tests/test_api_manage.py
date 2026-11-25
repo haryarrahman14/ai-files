@@ -9,7 +9,7 @@ from app.features.chat.models import Message
 from app.platform.config import settings
 from app.platform.db import Session
 
-from support import ask, docx_bytes, new_room, pdf_bytes, png_bytes, upload
+from support import ask, docx_bytes, new_room, pdf_bytes, png_bytes, upload, xlsx_bytes
 
 REFUND = "Refund diproses paling lama 7 hari kerja setelah barang kami terima di gudang."
 UNKNOWN = "00000000-0000-0000-0000-000000000000"
@@ -121,3 +121,36 @@ async def test_rename_is_allowed_from_the_web_app_only(client):
     room = await new_room(client)
     r = await client.patch(f"/rooms/{room}", json={"title": "x"}, headers={"Origin": "http://evil.test"})
     assert r.status_code == 403
+
+
+async def test_word_preview_is_a_sandboxed_html_page_with_the_document_text(client):
+    data = docx_bytes(
+        "Kebijakan Retur", REFUND, "<script>alert(1)</script>", table=[["Kota", "Jam buka"], ["Bandung", "09.00"]]
+    )
+    source_id = (await upload(client, "refund.docx", data)).json()["id"]
+    r = await client.get(f"/sources/{source_id}/preview")
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/html")
+    assert r.headers["x-content-type-options"] == "nosniff"
+    assert "sandbox" in r.headers["content-security-policy"]
+    assert "script-src" not in r.headers["content-security-policy"] or "'none'" in r.headers["content-security-policy"]
+    assert REFUND in r.text
+    assert "<table" in r.text and "Bandung" in r.text
+    assert "<script>" not in r.text  # document text is escaped, never markup
+
+
+async def test_excel_preview_shows_every_sheet_as_a_table(client):
+    data = xlsx_bytes([["Produk", "Harga"], ["Kabel USB", 15000], ["<b>Charger</b>", 85000]], sheet="November")
+    source_id = (await upload(client, "harga.xlsx", data)).json()["id"]
+    r = await client.get(f"/sources/{source_id}/preview")
+    assert r.status_code == 200
+    assert "November" in r.text
+    assert "Kabel USB" in r.text and "15000" in r.text
+    assert "<b>Charger</b>" not in r.text
+    assert "&lt;b&gt;Charger&lt;/b&gt;" in r.text
+
+
+async def test_preview_is_only_for_word_and_excel(client):
+    source_id = (await upload(client, "kebijakan.pdf", pdf_bytes("Refund 7 hari"))).json()["id"]
+    assert (await client.get(f"/sources/{source_id}/preview")).status_code == 404
+    assert (await client.get(f"/sources/{UNKNOWN}/preview")).status_code == 404

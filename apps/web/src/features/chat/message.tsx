@@ -12,7 +12,7 @@ type Props = {
 
 // Model output is untrusted: it is only ever a React text node, never HTML or markdown.
 export function Message({ role, content, citations, tag, onCite }: Props) {
-  const copyable = role === "assistant" && content !== "" && tag !== "Gagal";
+  const copyable = role === "assistant" && content !== "" && tag !== "Failed";
   return (
     <div className={`msg ${role === "user" ? "me" : "bot"} whitespace-pre-wrap`} data-role={role}>
       {tag && <span className="tag">{tag}</span>}
@@ -21,7 +21,7 @@ export function Message({ role, content, citations, tag, onCite }: Props) {
         <div className="cites">
           {citations.map((c) => (
             <button key={`${c.source_id}-${c.page}`} onClick={() => onCite?.(c.source_id)}>
-              {c.page == null ? c.name : `${c.name} · hal. ${c.page}`}
+              {c.page == null ? c.name : `${c.name} · p. ${c.page}`}
             </button>
           ))}
           {copyable && <CopyButton text={content} />}
@@ -36,7 +36,7 @@ function CopyButton({ text }: { text: string }) {
   return (
     <button
       className="copy"
-      aria-label={done ? "Tersalin" : "Salin jawaban"}
+      aria-label={done ? "Copied" : "Copy answer"}
       onClick={() => {
         const ok = () => {
           setDone(true);

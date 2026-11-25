@@ -25,7 +25,7 @@ it("matches every word typed, in any order, ignoring case", () => {
   expect(searchAll("cabang jam", rooms, sources).map((i) => i.label)).toEqual([
     "Jam operasional cabang",
   ]);
-  expect(searchAll("antrean", rooms, sources).map((i) => i.to)).toEqual(["/sources/queue"]);
+  expect(searchAll("queue", rooms, sources).map((i) => i.to)).toEqual(["/sources/queue"]);
   expect(searchAll("zzz", rooms, sources)).toEqual([]);
 });
 

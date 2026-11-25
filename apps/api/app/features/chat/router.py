@@ -24,8 +24,7 @@ from app.platform.llm import get_llm
 router = APIRouter(prefix="/rooms", tags=["chat"])
 
 FALLBACK = (
-    "Maaf, saya belum menemukan jawabannya di dokumen kami. "
-    "Silakan coba tanyakan dengan kata lain, atau hubungi tim kami untuk bantuan lebih lanjut."
+    "Sorry, I couldn't find the answer in our documents. Try asking in other words, or contact our team for more help."
 )
 TITLE_CHARS = 60
 PREVIEW_CHARS = 120

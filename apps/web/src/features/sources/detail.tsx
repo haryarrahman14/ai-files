@@ -8,11 +8,12 @@ import {
   deleteSource,
   fileUrl,
   getSource,
+  previewUrl,
   listChunks,
   reindexSource,
   useSources,
 } from "./api";
-import { KIND, MAX_ATTEMPTS, STATUS, ext, formatSize, indonesian, when } from "./view";
+import { KIND, MAX_ATTEMPTS, STATUS, ext, formatSize, shortReason, when } from "./view";
 
 // Delete and reindex, each behind a confirmation, each ending in a toast. Resolve to true when done.
 export function useSourceActions() {
@@ -26,35 +27,35 @@ export function useSourceActions() {
   return {
     async remove(s: Source) {
       const yes = await confirmAction({
-        title: `Hapus ${s.name}?`,
-        body: "File dan semua chunk-nya dihapus. AI tidak lagi menjawab dari dokumen ini.",
-        confirm: "Hapus",
+        title: `Delete ${s.name}?`,
+        body: "The file and all its chunks are removed. The AI stops answering from it.",
+        confirm: "Delete",
       });
       if (!yes) return false;
       try {
         await deleteSource(s.id);
-        toast("Dokumen dihapus");
+        toast("Document deleted");
         await queryClient.invalidateQueries({ queryKey: ["sources"] });
         return true;
       } catch {
-        toast("Gagal menghapus dokumen", "bad");
+        toast("Couldn't delete the document", "bad");
         return false;
       }
     },
     async reindex(s: Source) {
       const yes = await confirmAction({
-        title: `Index ulang ${s.name}?`,
-        body: "Chunk lama diganti; file dibaca ulang dari awal oleh model.",
-        confirm: "Index ulang",
+        title: `Reindex ${s.name}?`,
+        body: "Old chunks are replaced; the file is read again from the start.",
+        confirm: "Reindex",
       });
       if (!yes) return false;
       try {
         await reindexSource(s.id);
-        toast("Index ulang dimulai");
+        toast("Reindex started");
         await refresh(s.id);
         return true;
       } catch {
-        toast("Index ulang gagal dimulai", "bad");
+        toast("Couldn't start the reindex", "bad");
         return false;
       }
     },
@@ -75,13 +76,13 @@ export function SourceDetail({ id, onClose }: { id: string; onClose: () => void 
   if (!s) {
     const missing = !one.isPending && !listed.isPending;
     return (
-      <Dialog label="Dokumen" onClose={onClose}>
+      <Dialog label="Document" onClose={onClose}>
         <div className="ask">
-          <h2>{missing ? "Dokumen tidak ditemukan" : "Memuat…"}</h2>
-          {missing && <p className="mute">Mungkin sudah dihapus.</p>}
+          <h2>{missing ? "Document not found" : "Loading…"}</h2>
+          {missing && <p className="mute">It may have been deleted.</p>}
           <div className="acts">
             <button className="btn soft" onClick={onClose}>
-              Tutup
+              Close
             </button>
           </div>
         </div>
@@ -91,13 +92,13 @@ export function SourceDetail({ id, onClose }: { id: string; onClose: () => void 
 
   const [tone, label] = STATUS[s.status];
   const facts: [string, string][] = [
-    ["Jenis", KIND[s.kind]],
-    ["Ukuran", formatSize(s.size)],
-    ["Diunggah", s.created_at ? when(s.created_at) : "—"],
+    ["Type", KIND[s.kind]],
+    ["Size", formatSize(s.size)],
+    ["Uploaded", s.created_at ? when(s.created_at) : "—"],
     ["Status", label],
-    ["Percobaan", s.attempts != null ? `${s.attempts} dari ${MAX_ATTEMPTS}` : "—"],
-    ["Chunk", String(s.chunks)],
-    ["Dikarantina", String(s.quarantined)],
+    ["Attempts", s.attempts != null ? `${s.attempts} of ${MAX_ATTEMPTS}` : "—"],
+    ["Chunks", String(s.chunks)],
+    ["Quarantined", String(s.quarantined)],
   ];
 
   return (
@@ -108,7 +109,7 @@ export function SourceDetail({ id, onClose }: { id: string; onClose: () => void 
           <h2>{s.name}</h2>
           <span className={`st ${tone}`}>{label}</span>
         </div>
-        <button className="icon" aria-label="Tutup" onClick={onClose}>
+        <button className="icon" aria-label="Close" onClick={onClose}>
           <X className="i" />
         </button>
       </header>
@@ -117,8 +118,8 @@ export function SourceDetail({ id, onClose }: { id: string; onClose: () => void 
           <div className="seg" role="tablist">
             {(
               [
-                ["preview", "Pratinjau"],
-                ["chunks", "Isi yang dibaca AI"],
+                ["preview", "Preview"],
+                ["chunks", "What the AI reads"],
               ] as const
             ).map(([key, text]) => (
               <button
@@ -146,23 +147,23 @@ export function SourceDetail({ id, onClose }: { id: string; onClose: () => void 
             ))}
           </dl>
           {s.status === "failed" && (
-            <p className="err">{indonesian(s.error ?? "", "File gagal dibaca")}</p>
+            <p className="err">{shortReason(s.error ?? "", "Couldn't read the file")}</p>
           )}
           <div className="acts stack">
             <a className="btn soft" href={fileUrl(s.id, true)} download>
               <Download className="size-4" />
-              Unduh
+              Download
             </a>
             <button className="btn soft" onClick={() => actions.reindex(s)}>
               <RotateCw className="size-4" />
-              Index ulang
+              Reindex
             </button>
             <button
               className="btn soft bad"
               onClick={async () => (await actions.remove(s)) && onClose()}
             >
               <Trash className="size-4" />
-              Hapus
+              Delete
             </button>
           </div>
         </aside>
@@ -173,36 +174,29 @@ export function SourceDetail({ id, onClose }: { id: string; onClose: () => void 
 
 function Preview({ s }: { s: Source }) {
   if (s.kind === "image") return <img className="shot" src={fileUrl(s.id)} alt={s.name} />;
-  if (s.kind === "pdf") return <iframe className="pdf" src={fileUrl(s.id)} title={s.name} />;
-  return (
-    <div className="empty">
-      <strong>{KIND[s.kind]} tidak bisa ditampilkan di sini</strong>
-      <span className="mute sm">Unduh untuk membuka file aslinya.</span>
-      <a className="btn" href={fileUrl(s.id, true)} download>
-        Unduh
-      </a>
-    </div>
-  );
+  // Word and Excel come back as an escaped HTML page; like the PDF, its sandbox CSP keeps it inert.
+  const src = s.kind === "pdf" ? fileUrl(s.id) : previewUrl(s.id);
+  return <iframe className="pdf" src={src} title={s.name} />;
 }
 
 // The text the AI answers from, exactly as stored. Plain text only: it came out of an untrusted file.
 // Keyed by status too, so the list reloads when indexing finishes.
 function Chunks({ id, status }: { id: string; status: Source["status"] }) {
   const chunks = useQuery({ queryKey: ["chunks", id, status], queryFn: () => listChunks(id) });
-  if (chunks.isPending) return <p className="mute sm">Memuat…</p>;
-  if (chunks.error) return <p className="mute sm">Isi belum bisa dimuat.</p>;
+  if (chunks.isPending) return <p className="mute sm">Loading…</p>;
+  if (chunks.error) return <p className="mute sm">Couldn't load the content.</p>;
   if (!chunks.data.length)
     return (
       <div className="empty">
-        <strong>Belum ada chunk</strong>
-        <span className="mute sm">Isi muncul setelah dokumen terindeks.</span>
+        <strong>No chunks yet</strong>
+        <span className="mute sm">They appear once the document is indexed.</span>
       </div>
     );
   return (
     <ol className="chunks">
       {chunks.data.map((c) => (
         <li key={c.id}>
-          {c.page != null && <span className="mute sm">hal. {c.page}</span>}
+          {c.page != null && <span className="mute sm">p. {c.page}</span>}
           <p>{c.text}</p>
         </li>
       ))}

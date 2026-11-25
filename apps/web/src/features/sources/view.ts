@@ -10,7 +10,7 @@ const plain = (text: string) => text.toLowerCase().replace(/[\s\-_.]+/g, "");
 const newest = (a: Source, b: Source) => b.created_at.localeCompare(a.created_at);
 const oldest = (a: Source, b: Source) => -newest(a, b);
 const byName = (a: Source, b: Source) =>
-  a.name.localeCompare(b.name, "id", { sensitivity: "base" });
+  a.name.localeCompare(b.name, "en", { sensitivity: "base" });
 const SORTS: Record<Sort, (a: Source, b: Source) => number> = {
   new: newest,
   name: byName,
@@ -36,11 +36,14 @@ export function queueOf(list: Source[]) {
   ];
 }
 
-const number = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 });
+const number = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
 export const formatSize = (bytes: number) =>
   bytes < 1e6
     ? `${number.format(Math.max(1, Math.round(bytes / 1e3)))} KB`
     : `${number.format(bytes / 1e6)} MB`;
+
+/** "1 chunk", "3 chunks". */
+export const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export const ext = (name: string) =>
   name.includes(".") ? name.split(".").pop()!.slice(0, 4).toUpperCase() : "?";
@@ -49,33 +52,33 @@ export const KIND: Record<Source["kind"], string> = {
   pdf: "PDF",
   docx: "Word",
   xlsx: "Excel",
-  image: "Gambar",
+  image: "Image",
 };
 
 export const STATUS: Record<Source["status"], [tone: string, label: string]> = {
-  indexed: ["ok", "Terindeks"],
-  indexing: ["run", "Memproses"],
-  failed: ["bad", "Gagal"],
+  indexed: ["ok", "Indexed"],
+  indexing: ["run", "Processing"],
+  failed: ["bad", "Failed"],
 };
 
 export const MAX_ATTEMPTS = 3;
 
-// The server explains in English; show the cases we recognise in short Indonesian, never the raw text.
-export function indonesian(reason: string, fallback: string) {
+// Show the server's reasons we recognise as short copy, never the raw text.
+export function shortReason(reason: string, fallback: string) {
   const notA = /not an? \.?(\w+) (file|image)/i.exec(reason);
-  if (/readable|could not be read|damaged/i.test(reason)) return "File tidak bisa dibaca";
-  if (notA) return `isi bukan ${notA[1].toUpperCase()}`;
-  if (/supported/i.test(reason)) return "Jenis file tidak didukung";
-  if (/empty/i.test(reason)) return "File kosong";
-  if (/larger than|too many pixels|too much data/i.test(reason)) return "File terlalu besar";
-  if (/macros/i.test(reason)) return "File dengan macro tidak diterima";
-  if (/took too long/i.test(reason)) return "Terlalu lama dibaca";
-  if (/attempts/i.test(reason)) return "Gagal 3 kali";
+  if (/readable|could not be read|damaged/i.test(reason)) return "Unreadable file";
+  if (notA) return `Not a real ${notA[1].toUpperCase()}`;
+  if (/supported/i.test(reason)) return "File type not supported";
+  if (/empty/i.test(reason)) return "Empty file";
+  if (/larger than|too many pixels|too much data/i.test(reason)) return "File too large";
+  if (/macros/i.test(reason)) return "Files with macros are not accepted";
+  if (/took too long/i.test(reason)) return "Took too long to read";
+  if (/attempts/i.test(reason)) return "Failed 3 times";
   return fallback;
 }
 
-const relative = new Intl.RelativeTimeFormat("id-ID", { numeric: "auto" });
-/** "5 menit yang lalu", from an ISO time. */
+const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+/** "5 minutes ago", from an ISO time. */
 export function ago(iso: string, now = Date.now()) {
   const s = (new Date(iso).getTime() - now) / 1000;
   for (const [unit, size] of [
@@ -84,10 +87,10 @@ export function ago(iso: string, now = Date.now()) {
     ["minute", 60],
   ] as const)
     if (Math.abs(s) >= size) return relative.format(Math.round(s / size), unit);
-  return "baru saja";
+  return "just now";
 }
 
 export const when = (iso: string) =>
-  new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" }).format(
+  new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(
     new Date(iso),
   );

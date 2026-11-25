@@ -26,7 +26,7 @@ it("shows which documents the answer came from", () => {
       ]}
     />,
   );
-  expect(container.textContent).toContain("Kebijakan-Refund.pdf · hal. 3");
+  expect(container.textContent).toContain("Kebijakan-Refund.pdf · p. 3");
   expect(container.textContent).toContain("FAQ.docx");
   expect(container.textContent).not.toContain("null");
 });

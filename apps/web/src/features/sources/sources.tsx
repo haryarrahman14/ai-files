@@ -7,7 +7,16 @@ import { toast } from "../shell/toast";
 import { type Source, fileUrl, uploadSource, useSources } from "./api";
 import { SourceDetail, useSourceActions } from "./detail";
 import { checkFile } from "./validate";
-import { type Sort, type Status, STATUS, ext, formatSize, indonesian, viewSources } from "./view";
+import {
+  type Sort,
+  type Status,
+  STATUS,
+  count,
+  ext,
+  formatSize,
+  shortReason,
+  viewSources,
+} from "./view";
 
 // A file that is not (yet) in the server's list: uploading, or refused by the browser check or the server.
 type Local = { key: number; name: string; size: number; reason: string | null };
@@ -15,22 +24,22 @@ type Layout = "list" | "grid";
 
 let nextKey = 0;
 const FILTERS: [Status, string][] = [
-  ["all", "Semua"],
-  ["indexed", "Terindeks"],
-  ["indexing", "Diproses"],
-  ["failed", "Gagal"],
+  ["all", "All"],
+  ["indexed", "Indexed"],
+  ["indexing", "Processing"],
+  ["failed", "Failed"],
 ];
 const SORTS: [Sort, string][] = [
-  ["new", "Terbaru"],
-  ["name", "Nama"],
-  ["size", "Ukuran"],
-  ["kind", "Jenis"],
+  ["new", "Newest"],
+  ["name", "Name"],
+  ["size", "Size"],
+  ["kind", "Type"],
 ];
 
 function refusal(error: unknown) {
-  if (!(error instanceof HttpError)) return "Gagal mengunggah, coba lagi";
-  if (error.status === 409) return "Dokumen ini sudah ada";
-  return indonesian(error.message, "Gagal mengunggah, coba lagi");
+  if (!(error instanceof HttpError)) return "Upload failed, try again";
+  if (error.status === 409) return "Already uploaded";
+  return shortReason(error.message, "Upload failed, try again");
 }
 
 // The list row's status: chunk and quarantine counts for indexed files, the reason for failed ones.
@@ -40,11 +49,11 @@ function statusOf(s: Source): [string, string] {
     return [
       "run",
       s.chunks
-        ? `${label} · ${s.chunks} chunk · ${s.quarantined} bagian dikarantina`
-        : "Dikarantina · berisi perintah untuk AI",
+        ? `${label} · ${count(s.chunks, "chunk")} · ${s.quarantined} quarantined`
+        : "Quarantined · holds instructions for an AI",
     ];
-  if (s.status === "indexed") return [tone, `${label} · ${s.chunks} chunk`];
-  if (s.error) return [tone, `${label} · ${indonesian(s.error, "coba unggah ulang")}`];
+  if (s.status === "indexed") return [tone, `${label} · ${count(s.chunks, "chunk")}`];
+  if (s.error) return [tone, `${label} · ${shortReason(s.error, "try uploading again")}`];
   return [tone, label];
 }
 
@@ -92,7 +101,7 @@ export function Sources() {
       const reason = checkFile(file);
       setLocal((rows) => [
         ...rows,
-        { key, name: file.name, size: file.size, reason: reason && `Ditolak · ${reason}` },
+        { key, name: file.name, size: file.size, reason: reason && `Refused · ${reason}` },
       ]);
       if (reason) continue;
       // ponytail: every file uploads at once; queue them if people drop dozens at a time
@@ -100,13 +109,13 @@ export function Sources() {
         async () => {
           await queryClient.invalidateQueries({ queryKey: ["sources"] });
           setLocal((rows) => rows.filter((r) => r.key !== key));
-          toast(`Upload selesai · ${file.name}`);
+          toast(`Uploaded · ${file.name}`);
         },
         (error) => {
           setLocal((rows) =>
-            rows.map((r) => (r.key === key ? { ...r, reason: `Ditolak · ${refusal(error)}` } : r)),
+            rows.map((r) => (r.key === key ? { ...r, reason: `Refused · ${refusal(error)}` } : r)),
           );
-          toast("Upload gagal", "bad");
+          toast("Upload failed", "bad");
         },
       );
     }
@@ -118,7 +127,7 @@ export function Sources() {
         <div className="head">
           <h1>Sources</h1>
           <span className="mute sm">
-            {indexed.length} dokumen terindeks · {chunks} chunk
+            {indexed.length} indexed · {count(chunks, "chunk")}
           </span>
         </div>
         <div
@@ -135,11 +144,11 @@ export function Sources() {
           }}
         >
           <Upload className="i" />
-          <strong>Taruh dokumen di sini</strong>
-          <span className="mute sm">PDF, Word, Excel, atau gambar · maks. 20 MB per file</span>
+          <strong>Drop documents here</strong>
+          <span className="mute sm">PDF, Word, Excel or images · up to 20 MB each</span>
           <br />
           <button className="btn" onClick={() => picker.current?.click()}>
-            Pilih file
+            Choose files
           </button>
           <input
             ref={picker}
@@ -161,8 +170,8 @@ export function Sources() {
               <Search className="i" />
               <input
                 type="search"
-                placeholder="Cari dokumen"
-                aria-label="Cari dokumen"
+                placeholder="Search documents"
+                aria-label="Search documents"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -181,7 +190,7 @@ export function Sources() {
             </div>
             <select
               className="pick"
-              aria-label="Urutkan"
+              aria-label="Sort"
               value={sort}
               onChange={(e) => setSort(e.target.value as Sort)}
             >
@@ -191,10 +200,10 @@ export function Sources() {
                 </option>
               ))}
             </select>
-            <div className="seg" role="group" aria-label="Tampilan">
+            <div className="seg" role="group" aria-label="Layout">
               {(
                 [
-                  ["list", "Daftar", List],
+                  ["list", "List", List],
                   ["grid", "Grid", LayoutGrid],
                 ] as const
               ).map(([key, text, Icon]) => (
@@ -223,11 +232,11 @@ export function Sources() {
                   <Row
                     name={r.name}
                     size={r.size}
-                    status={r.reason ? ["bad", r.reason] : ["run", "Mengunggah…"]}
+                    status={r.reason ? ["bad", r.reason] : ["run", "Uploading…"]}
                   />
                   {r.reason && (
                     <RowButton
-                      label={`Tutup ${r.name}`}
+                      label={`Dismiss ${r.name}`}
                       onClick={() => setLocal((rows) => rows.filter((x) => x.key !== r.key))}
                     >
                       <X className="size-4" />
@@ -240,16 +249,14 @@ export function Sources() {
 
           {sources.isSuccess && all.length === 0 && local.length === 0 && (
             <div className="empty">
-              <strong>Belum ada dokumen</strong>
-              <span className="mute sm">
-                AI hanya menjawab dari dokumen yang Anda unggah di sini.
-              </span>
+              <strong>No documents yet</strong>
+              <span className="mute sm">The AI answers only from documents you upload here.</span>
             </div>
           )}
           {all.length > 0 && shown.length === 0 && (
             <div className="empty">
-              <strong>Tidak ada yang cocok</strong>
-              <span className="mute sm">Coba kata lain atau ubah filter.</span>
+              <strong>Nothing matches</strong>
+              <span className="mute sm">Try other words or change the filter.</span>
               {filtered && (
                 <button
                   className="btn soft"
@@ -258,7 +265,7 @@ export function Sources() {
                     setStatus("all");
                   }}
                 >
-                  Hapus filter
+                  Clear filters
                 </button>
               )}
             </div>
@@ -271,7 +278,7 @@ export function Sources() {
                   <button className="open" onClick={() => show(s.id)}>
                     <Row name={s.name} size={s.size} status={statusOf(s)} />
                   </button>
-                  <RowButton label={`Hapus ${s.name}`} onClick={() => actions.remove(s)}>
+                  <RowButton label={`Delete ${s.name}`} onClick={() => actions.remove(s)}>
                     <Trash className="size-4" />
                   </RowButton>
                 </li>

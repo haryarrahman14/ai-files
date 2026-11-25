@@ -27,7 +27,7 @@ export function Rooms({ roomId }: { roomId: string }) {
     <div className="rooms">
       <h2>
         Rooms
-        <button aria-label="Room baru" disabled={add.isPending} onClick={() => add.mutate()}>
+        <button aria-label="New room" disabled={add.isPending} onClick={() => add.mutate()}>
           <Plus className="i" />
         </button>
       </h2>
@@ -59,13 +59,13 @@ export function RoomChips({ roomId }: { roomId: string }) {
         </span>
       ))}
       <button disabled={add.isPending} onClick={() => add.mutate()}>
-        + Baru
+        + New
       </button>
     </div>
   );
 }
 
-// Ganti nama and Hapus for one room, in a native popover placed under its button.
+// Rename and Delete for one room, in a native popover placed under its button.
 function RoomMenu({ room, openId }: { room: Room; openId: string }) {
   const id = useId();
   const [renaming, setRenaming] = useState(false);
@@ -74,14 +74,14 @@ function RoomMenu({ room, openId }: { room: Room; openId: string }) {
 
   async function remove() {
     const yes = await confirmAction({
-      title: `Hapus ${room.title}?`,
-      body: "Room dan semua pesannya dihapus permanen.",
-      confirm: "Hapus",
+      title: `Delete ${room.title}?`,
+      body: "The room and all its messages are deleted for good.",
+      confirm: "Delete",
     });
     if (!yes) return;
     try {
       await deleteRoom(room.id);
-      toast("Room dihapus");
+      toast("Room deleted");
       const rooms = await queryClient.fetchQuery({ queryKey: ["rooms"], queryFn: listRooms });
       queryClient.removeQueries({ queryKey: ["messages", room.id] });
       if (room.id !== openId) return;
@@ -89,7 +89,7 @@ function RoomMenu({ room, openId }: { room: Room; openId: string }) {
       if (!rooms[0]) await queryClient.invalidateQueries({ queryKey: ["rooms"] });
       navigate({ to: "/chat/$roomId", params: { roomId: next.id }, replace: true });
     } catch {
-      toast("Gagal menghapus room", "bad");
+      toast("Couldn't delete the room", "bad");
     }
   }
 
@@ -119,11 +119,11 @@ function RoomMenu({ room, openId }: { room: Room; openId: string }) {
       >
         <button popoverTarget={id} popoverTargetAction="hide" onClick={() => setRenaming(true)}>
           <Pencil className="size-4" />
-          Ganti nama
+          Rename
         </button>
         <button className="bad" popoverTarget={id} popoverTargetAction="hide" onClick={remove}>
           <Trash className="size-4" />
-          Hapus
+          Delete
         </button>
       </div>
       {renaming && <Rename room={room} onClose={() => setRenaming(false)} />}
@@ -137,7 +137,7 @@ function Rename({ room, onClose }: { room: Room; onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const clean = title.trim();
   return (
-    <Dialog label="Ganti nama room" onClose={onClose}>
+    <Dialog label="Rename room" onClose={onClose}>
       <form
         className="ask"
         onSubmit={async (e) => {
@@ -147,18 +147,18 @@ function Rename({ room, onClose }: { room: Room; onClose: () => void }) {
           try {
             await renameRoom(room.id, clean);
             await queryClient.invalidateQueries({ queryKey: ["rooms"] });
-            toast("Room diganti nama");
+            toast("Room renamed");
             onClose();
           } catch {
-            toast("Gagal mengganti nama", "bad");
+            toast("Couldn't rename the room", "bad");
             setBusy(false);
           }
         }}
       >
-        <h2>Ganti nama room</h2>
+        <h2>Rename room</h2>
         <input
           className="field-input"
-          aria-label="Nama room"
+          aria-label="Room name"
           value={title}
           maxLength={60}
           autoFocus
@@ -167,10 +167,10 @@ function Rename({ room, onClose }: { room: Room; onClose: () => void }) {
         />
         <div className="acts">
           <button type="button" className="btn soft" onClick={onClose}>
-            Batal
+            Cancel
           </button>
           <button className="btn" disabled={!clean || busy}>
-            Simpan
+            Save
           </button>
         </div>
       </form>

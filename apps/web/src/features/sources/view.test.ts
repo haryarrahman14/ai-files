@@ -98,7 +98,7 @@ describe("formatSize", () => {
   it("uses KB below a megabyte and never shows zero", () => {
     expect(formatSize(1)).toBe("1 KB");
     expect(formatSize(340_000)).toBe("340 KB");
-    expect(formatSize(1_200_000)).toBe("1,2 MB");
+    expect(formatSize(1_200_000)).toBe("1.2 MB");
     expect(formatSize(20_000_000)).toBe("20 MB");
   });
 });

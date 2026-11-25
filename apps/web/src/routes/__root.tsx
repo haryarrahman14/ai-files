@@ -21,7 +21,7 @@ function Root() {
   const [queryClient] = useState(() => new QueryClient());
   return (
     // data-theme is set by the inline script before React hydrates
-    <html lang="id" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: `(${initTheme})()` }} />
         <HeadContent />
