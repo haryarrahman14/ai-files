@@ -1,11 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ChatPage } from "@/features/chat/components/chat-page";
 import { detailSearch } from "@/features/sources/lib/search-params";
+import { pageHead } from "@/lib/site";
 
 // ?open=<id> shows a cited document over the chat, the same detail as on Files.
 export const Route = createFileRoute("/chat/$roomId")({
   validateSearch: detailSearch,
-  head: () => ({ meta: [{ title: "Chat · AI Files" }] }),
+  // a room is private to this browser, so every chat page points at the app's front door
+  head: () => pageHead("Chat", "/"),
   component: ChatRoute,
 });
 

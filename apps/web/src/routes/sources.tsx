@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { FilesPage } from "@/features/sources/components/files-page";
 import { detailSearch } from "@/features/sources/lib/search-params";
+import { pageHead } from "@/lib/site";
 
 // Sources / Files. ?open=<id> shows that document's detail; &tab=chunks opens it on "What the AI reads".
 export const Route = createFileRoute("/sources")({
   validateSearch: detailSearch,
-  head: () => ({ meta: [{ title: "Files · AI Files" }] }),
+  head: () => pageHead("Files", "/sources"),
   component: FilesRoute,
 });
 
