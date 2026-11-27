@@ -25,7 +25,7 @@ services:
     profiles: [langfuse]
     image: langfuse/langfuse:4
     mem_limit: 1g
-    restart: unless-stopped
+    restart: "no"  # tracing is on demand: never comes back by itself when Docker restarts
     depends_on: &langfuse-depends-on
       langfuse-postgres: { condition: service_healthy }
       langfuse-clickhouse: { condition: service_healthy }
@@ -82,7 +82,7 @@ services:
     profiles: [langfuse]
     image: langfuse/langfuse-worker:4
     mem_limit: 768m
-    restart: unless-stopped
+    restart: "no"  # tracing is on demand: never comes back by itself when Docker restarts
     depends_on: *langfuse-depends-on
     environment: *langfuse-env
 
@@ -90,7 +90,7 @@ services:
     profiles: [langfuse]
     image: postgres:17
     mem_limit: 512m
-    restart: unless-stopped
+    restart: "no"  # tracing is on demand: never comes back by itself when Docker restarts
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${LANGFUSE_POSTGRES_PASSWORD:-}
@@ -105,7 +105,7 @@ services:
     profiles: [langfuse]
     image: clickhouse/clickhouse-server:26.3.62.3
     mem_limit: 1g
-    restart: unless-stopped
+    restart: "no"  # tracing is on demand: never comes back by itself when Docker restarts
     user: "101:101"
     environment:
       CLICKHOUSE_DB: default
@@ -123,7 +123,7 @@ services:
     profiles: [langfuse]
     image: redis:7
     mem_limit: 256m
-    restart: unless-stopped
+    restart: "no"  # tracing is on demand: never comes back by itself when Docker restarts
     command: --requirepass ${LANGFUSE_REDIS_PASSWORD:-} --maxmemory-policy noeviction
     volumes: [langfuse_redis:/data]
     healthcheck:
@@ -135,7 +135,7 @@ services:
     profiles: [langfuse]
     image: cgr.dev/chainguard/minio
     mem_limit: 384m
-    restart: unless-stopped
+    restart: "no"  # tracing is on demand: never comes back by itself when Docker restarts
     entrypoint: sh
     command: -c 'mkdir -p /data/langfuse && minio server --address ":9000" /data'
     environment:
